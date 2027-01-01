@@ -13,6 +13,9 @@ enum {
 	// sound heard as its image shows, two refreshes after it's made (video.c). It covers one late image too.
 	TARGET_SAMPLES = 1200,
 	PENDING_SAMPLES = 4096,
+	MOST_IMAGE_SAMPLES = 4096,
+	// Samples of the last image that the curve through four needs to go on into this one.
+	KEPT_SAMPLES = 3,
 };
 
 static const float MOST_STRETCH = 0.005f;
@@ -27,12 +30,17 @@ static uint32_t pending_count;
 static uint32_t queued_frames;
 static uint32_t gaps;
 static float smooth_level;
-// Where the next sample is read, between the last image's final sample (0) and this one's first (1).
+// This image's samples, after the last image's final ones.
+static float input[KEPT_SAMPLES + MOST_IMAGE_SAMPLES][2];
+// Where the next sample is read, from 0, between input[1] and input[2].
 static float position;
-static float last[2];
 
 bool sound_open(uint32_t made_samples, uint32_t played_samples)
 {
+	if (made_samples == 0 || made_samples > MOST_IMAGE_SAMPLES) {
+		xsdk_log_write("sound: %u samples an image isn't supported", (unsigned)made_samples);
+		return false;
+	}
 	const NTSTATUS status = xsdk_audio_open(FRAMES_AHEAD);
 	if (!NT_SUCCESS(status)) {
 		xsdk_log_write("sound: xsdk_audio_open failed: 0x%08X", (unsigned)status);
@@ -45,7 +53,7 @@ bool sound_open(uint32_t made_samples, uint32_t played_samples)
 	normal_step = (float)made_samples / (float)played_samples;
 	smooth_level = TARGET_SAMPLES;
 	position = 0.0f;
-	memset(last, 0, sizeof last);
+	memset(input, 0, sizeof input);
 	is_open = true;
 	return true;
 }
@@ -57,6 +65,13 @@ static void add_sample(float left, float right)
 	pending[pending_count][0] = left;
 	pending[pending_count][1] = right;
 	pending_count++;
+}
+
+// Between b and c, on a curve through all four (Catmull-Rom). A straight line would dull the treble, and by an amount that
+// changes as the stretch does.
+static float curve(float a, float b, float c, float d, float part)
+{
+	return b + 0.5f * part * (c - a + part * (2.0f * a - 5.0f * b + 4.0f * c - d + part * (3.0f * (b - c) + d - a)));
 }
 
 static uint32_t waiting_samples(void)
@@ -109,21 +124,21 @@ void sound_play(const int16_t *samples)
 		error = -1.0f;
 
 	const float step = normal_step * (1.0f + error * MOST_STRETCH);
+	for (uint32_t i = 0; i < image_samples; i++)
+		for (uint32_t side = 0; side < 2; side++)
+			input[KEPT_SAMPLES + i][side] = samples[i * 2 + side] / 32768.0f;
 	while (position < image_samples) {
-		const uint32_t next = (uint32_t)position;
-		const float part = position - (float)next;
+		const uint32_t first = (uint32_t)position;
+		const float part = position - (float)first;
 		float out[2];
-		for (uint32_t side = 0; side < 2; side++) {
-			const float before = next ? samples[(next - 1) * 2 + side] / 32768.0f : last[side];
-			const float after = samples[next * 2 + side] / 32768.0f;
-			out[side] = before + (after - before) * part;
-		}
+		for (uint32_t side = 0; side < 2; side++)
+			out[side] = curve(input[first][side], input[first + 1][side], input[first + 2][side],
+				input[first + 3][side], part);
 		add_sample(out[0], out[1]);
 		position += step;
 	}
 	position -= image_samples;
-	for (uint32_t side = 0; side < 2; side++)
-		last[side] = samples[(image_samples - 1) * 2 + side] / 32768.0f;
+	memmove(input, input[image_samples], KEPT_SAMPLES * sizeof input[0]);
 	queue_pending();
 }
 

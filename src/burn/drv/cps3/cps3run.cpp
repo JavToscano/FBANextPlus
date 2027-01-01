@@ -1073,6 +1073,25 @@ static void be_to_le(UINT8 * p, INT32 size)
 	}
 }
 
+// The settings 3rd Strike writes to a blank EEPROM, twice over, but for the sound: word 2 is 0x0101 for JAMMA, which is
+// mono, and 0x0001 for EXTERNAL, which is stereo. The game plays many sounds again a moment later, for the other side, and
+// in mono the two add up to a metallic sound. Settings loaded after this, or changed in the test menu, replace these.
+static void cps3StereoDefaults()
+{
+	static const UINT16 settings[0x18] = {
+		0x0000, 0x0101, 0x0001, 0x0000, 0x0100, 0x0002, 0x0200, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+		0x0000, 0x0000, 0x0000, 0x0000, 0x0002, 0x0101, 0x1100, 0x0001, 0x9904, 0x1500, 0x3333, 0x5320
+	};
+
+	for (INT32 i = 0; i < 0x30; i++) {
+#ifdef LSB_FIRST
+		EEPROM[i ^ 1] = settings[i % 0x18];
+#else
+		EEPROM[i] = settings[i % 0x18];
+#endif
+	}
+}
+
 INT32 cps3Init()
 {
 	INT32 nRet, ii, offset;
@@ -1232,11 +1251,13 @@ INT32 cps3Init()
 	BurnDrvGetVisibleSize(&cps3_gfx_width, &cps3_gfx_height);	
 	RamScreen	+= (512 * 2) * 16 + 16; // safe draw	
 	cps3SndInit(RomUser);
-	cps3SndSetRoute(BURN_SND_CPS3SND_ROUTE_1, 1.00, BURN_SND_ROUTE_LEFT);
-	cps3SndSetRoute(BURN_SND_CPS3SND_ROUTE_2, 1.00, BURN_SND_ROUTE_RIGHT);
+	// At full volume, loud moments clip.
+	cps3SndSetRoute(BURN_SND_CPS3SND_ROUTE_1, 0.90, BURN_SND_ROUTE_LEFT);
+	cps3SndSetRoute(BURN_SND_CPS3SND_ROUTE_2, 0.90, BURN_SND_ROUTE_RIGHT);
 	
 	pBurnDrvPalette = (UINT32*)Cps3CurPal;
 		
+	if (strncmp(BurnDrvGetTextA(DRV_NAME), "sfiii3", 6) == 0) cps3StereoDefaults();
 	Cps3Reset();
 	return 0;
 }

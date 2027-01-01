@@ -22,7 +22,7 @@ in use: they decide the table below.
 | Dial, trackball | Left stick, faster the further it's pushed |
 
 - These inputs are 16 bits wide. Write them through `pShortVal`, and not as the byte `pVal`.
-- FBANext's own, in `src/burner/xbox`, shows the scale drivers expect.
+- FBANext's own, in `src/burner/xbox` as of commit `5e304ad`, shows the scale drivers expect.
 - Gun games need a sight on screen. Check whether `burn_gun` already draws it.
 - In games with a wheel, the left stick no longer acts as the D-pad.
 

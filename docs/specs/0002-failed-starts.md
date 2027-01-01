@@ -8,7 +8,7 @@ When a game can't start, the program may crash instead of saying why. With a dam
 
 - `play()` calls `BurnDrvExit()` even if `BurnDrvInit()` failed (`xsdk/main.cpp:212`). Many drivers stop halfway, and
   their exit then uses chips that were never made, such as in `YM2151SetIrqHandler`. FBANext's own interface doesn't
-  call it then (`src/burner/xbox/drv.cpp:62`).
+  call it then (`src/burner/xbox/drv.cpp:62` as of commit `5e304ad`).
 - `cps3SndExit()` reads `chip->mix` without checking `chip` (`src/burn/drv/cps3/cps3snd.cpp:213`), which is NULL if
   Street Fighter III's BIOS can't be read. That one is ours.
 

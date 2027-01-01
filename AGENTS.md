@@ -1,19 +1,24 @@
 # AGENTS.md
 
-## Sin atribución a IA
+## Language
 
-No agregues atribución a ninguna IA o asistente en este repositorio:
+Everything in this repository is written in English: commit messages, branch names, pull requests, issues,
+code, comments and documentation.
 
-- Sin `Co-Authored-By` de un asistente en los commits.
-- Sin frases como "Generated with ..." en commits, pull requests ni issues.
-- Sin menciones de que algo fue escrito con IA en código, comentarios o documentación.
+## No AI attribution
 
-## El proyecto
+Do not attribute anything in this repository to an AI or assistant:
 
-FBANextPlus es un fork no oficial de FBANext 0.2.97.31, el port de FB Alpha para Xbox 360.
-Objetivo: una interfaz más ágil y búsqueda de juegos.
+- No `Co-Authored-By` trailer naming an assistant.
+- No "Generated with ..." lines in commits, pull requests or issues.
+- No mentions that something was written with AI in code, comments or documentation.
 
-- El código actual está hecho para el XDK de Microsoft y no compila con xSDK.
-- Licencia: `src/license.txt`. Sin uso comercial ni donativos, y los cambios se publican.
-- No subas ROMs, material del XDK ni credenciales.
-- Conserva los créditos de Lantus, MagicSeb, Team FB Alpha y Final Burn.
+## The project
+
+FBANextPlus is an unofficial fork of FBANext 0.2.97.31, the FB Alpha port for Xbox 360.
+Goal: a faster interface and game search.
+
+- The current code targets Microsoft's XDK and does not build with xSDK.
+- License: `src/license.txt`. No commercial use or donations, and changes must be published.
+- Do not commit ROMs, XDK material or credentials.
+- Keep the credits for Lantus, MagicSeb, Team FB Alpha and Final Burn.

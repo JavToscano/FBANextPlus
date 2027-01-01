@@ -1,20 +1,20 @@
 # FBANextPlus
 
-Fork no oficial de FBANext 0.2.97.31, el port de FB Alpha para Xbox 360.
+Unofficial fork of FBANext 0.2.97.31, the FB Alpha port for Xbox 360.
 
-**Objetivo (en desarrollo, todavía no implementado):** una interfaz más ágil y búsqueda de juegos.
+**Goal (in development, not implemented yet):** a faster interface and game search.
 
-## Créditos y licencia
+## Credits and license
 
-- FBANext para Xbox 360: Lantus y MagicSeb.
-- Código de partida: [mLoaDs/FBANext360](https://github.com/mLoaDs/FBANext360), basado en [magicseb/fbanext](https://github.com/magicseb/fbanext).
+- FBANext for Xbox 360: Lantus and MagicSeb.
+- Starting code: [mLoaDs/FBANext360](https://github.com/mLoaDs/FBANext360), based on [magicseb/fbanext](https://github.com/magicseb/fbanext).
 - FB Alpha: Team FB Alpha; Final Burn: Dave.
 
-Se distribuye bajo la licencia de FB Alpha, incluida íntegra en [src/license.txt](src/license.txt). **Prohibido el uso comercial y pedir donativos.** No se incluyen ROMs.
+Distributed under the FB Alpha license, included in full in [src/license.txt](src/license.txt). **No commercial use and no asking for donations.** No ROMs are included.
 
 ---
 
-Lo que sigue es el README original.
+What follows is the original README.
 
 ![fbanextlogo](https://github.com/user-attachments/assets/4e4b2fb7-f29b-47db-97ca-7384716fc1f0)
 # FBANext360

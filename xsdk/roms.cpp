@@ -5,6 +5,7 @@
 
 extern "C" {
 #include "xsdk/log.h"
+#include "xsdk/thread.h"
 }
 
 static const char *const folders[] = {
@@ -16,15 +17,24 @@ static const char *const folders[] = {
 enum {
 	MAX_ZIPS = 20,
 	MAX_ROMS = 1024,
+	// A worn disk can fail to read something, then manage it a moment later.
+	READ_TRIES = 6,
+	RETRY_MS = 250,
+};
+
+struct Zip {
+	unzFile file;	// NULL if it couldn't be opened again
+	char path[MAX_PATH];
 };
 
 struct FoundRom {
-	unzFile zip;	// NULL if it wasn't found
+	Zip *zip;	// NULL if it wasn't found
 	unz_file_pos position;
 };
 
-static unzFile zips[MAX_ZIPS];
+static Zip zips[MAX_ZIPS];
 static UINT32 zip_count;
+static UINT32 unread_count;
 static FoundRom found[MAX_ROMS];
 static UINT32 rom_count;
 
@@ -36,14 +46,14 @@ static void open_zips()
 			continue;
 		bool opened = false;
 		for (UINT32 f = 0; !opened && f < sizeof folders / sizeof folders[0]; f++) {
-			char path[MAX_PATH];
-			snprintf(path, sizeof path, "%s%s.zip", folders[f], name);
-			unzFile zip = unzOpen(path);
-			if (!zip)
+			Zip *zip = &zips[zip_count];
+			snprintf(zip->path, sizeof zip->path, "%s%s.zip", folders[f], name);
+			zip->file = unzOpen(zip->path);
+			if (!zip->file)
 				continue;
-			zips[zip_count++] = zip;
+			zip_count++;
 			opened = true;
-			xsdk_log_write("roms: %s", path);
+			xsdk_log_write("roms: %s", zip->path);
 		}
 		if (!opened)
 			xsdk_log_write("roms: %s.zip isn't there", name);
@@ -62,8 +72,9 @@ static bool has_name(UINT32 rom, const char *entry)
 }
 
 // Goes through a .zip once: a matching CRC wins over a matching name.
-static void match_entries(unzFile zip, bool *by_crc)
+static void match_entries(Zip *from, bool *by_crc)
 {
+	unzFile zip = from->file;
 	for (int status = unzGoToFirstFile(zip); status == UNZ_OK; status = unzGoToNextFile(zip)) {
 		unz_file_info info;
 		char entry[MAX_PATH];
@@ -80,10 +91,22 @@ static void match_entries(unzFile zip, bool *by_crc)
 				continue;
 			if (unzGetFilePos(zip, &found[i].position) != UNZ_OK)
 				continue;
-			found[i].zip = zip;
+			found[i].zip = from;
 			by_crc[i] = same_crc;
 		}
 	}
+}
+
+// Reads a ROM whole, or returns -1. Its CRC is checked once all of it is read.
+static int read_rom(const FoundRom *from, UINT8 *dest, UINT32 size)
+{
+	unzFile zip = from->zip->file;
+	unz_file_pos position = from->position;
+	if (!zip || unzGoToFilePos(zip, &position) != UNZ_OK || unzOpenCurrentFile(zip) != UNZ_OK)
+		return -1;
+	const int bytes = unzReadCurrentFile(zip, dest, size);
+	const int closed = unzCloseCurrentFile(zip);
+	return closed == UNZ_OK ? bytes : -1;
 }
 
 static INT32 __cdecl load_rom(UINT8 *dest, INT32 *written, INT32 i)
@@ -95,20 +118,37 @@ static INT32 __cdecl load_rom(UINT8 *dest, INT32 *written, INT32 i)
 	BurnRomInfo rom;
 	memset(&rom, 0, sizeof rom);
 	BurnDrvGetRomInfo(&rom, i);
-	unzFile zip = found[i].zip;
-	if (unzGoToFilePos(zip, &found[i].position) != UNZ_OK || unzOpenCurrentFile(zip) != UNZ_OK)
-		return 1;
-	const int bytes = unzReadCurrentFile(zip, dest, rom.nLen);
-	const int closed = unzCloseCurrentFile(zip);
-	if (bytes < 0 || closed != UNZ_OK) {
-		char *name = NULL;
-		BurnDrvGetRomName(&name, i, 0);
-		xsdk_log_write("roms: reading %s failed: %d, %d", name ? name : "?", bytes, closed);
-		return 1;
+	char *name = NULL;
+	BurnDrvGetRomName(&name, i, 0);
+	Zip *zip = found[i].zip;
+	// A game missing one isn't run (main.cpp), so once one is given up, the rest aren't worth the wait.
+	const UINT32 tries = unread_count ? 1 : READ_TRIES;
+	for (UINT32 attempt = 1; attempt <= tries; attempt++) {
+		const int bytes = read_rom(&found[i], dest, rom.nLen);
+		if (bytes >= 0) {
+			if (attempt > 1)
+				xsdk_log_write("roms: %s read at attempt %u", name ? name : "?", (unsigned)attempt);
+			if (written)
+				*written = bytes;
+			return 0;
+		}
+		xsdk_log_write("roms: reading %s failed, attempt %u of %u", name ? name : "?", (unsigned)attempt,
+			(unsigned)tries);
+		if (attempt == tries)
+			break;
+		// The open file remembers its error, so it's opened afresh.
+		if (zip->file)
+			unzClose(zip->file);
+		xsdk_thread_sleep(RETRY_MS);
+		zip->file = unzOpen(zip->path);
 	}
-	if (written)
-		*written = bytes;
-	return 0;
+	unread_count++;
+	return 1;
+}
+
+UINT32 roms_unread()
+{
+	return unread_count;
 }
 
 bool roms_open()
@@ -121,7 +161,7 @@ bool roms_open()
 	static bool by_crc[MAX_ROMS];
 	memset(by_crc, 0, sizeof by_crc);
 	for (UINT32 z = 0; z < zip_count; z++)
-		match_entries(zips[z], by_crc);
+		match_entries(&zips[z], by_crc);
 
 	bool complete = true;
 	for (UINT32 i = 0; i < rom_count; i++) {
@@ -147,9 +187,11 @@ bool roms_open()
 void roms_close()
 {
 	for (UINT32 z = 0; z < zip_count; z++)
-		unzClose(zips[z]);
+		if (zips[z].file)
+			unzClose(zips[z].file);
 	zip_count = 0;
 	rom_count = 0;
+	unread_count = 0;
 	memset(found, 0, sizeof found);
 	BurnExtLoadRom = NULL;
 }

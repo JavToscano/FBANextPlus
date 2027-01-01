@@ -139,7 +139,7 @@ static void run(UINT16 *pixels)
 }
 
 // A driver gives its rate only as it starts, and some size their sound by it then, so those with another than the
-// display's start twice.
+// display's start twice. The caller ends the game, whatever this returns.
 static INT32 start_game()
 {
 	nBurnFPS = DISPLAY_RATE;
@@ -150,13 +150,16 @@ static INT32 start_game()
 	if (status == 0 && nBurnFPS != DISPLAY_RATE) {
 		if (nBurnFPS < SLOWEST_RATE) {
 			xsdk_log_write("game: its rate, %d, is too slow", (int)nBurnFPS);
-			BurnDrvExit();
 			return 1;
 		}
 		nBurnSoundLen = samples_per_image();
 		BurnDrvExit();
 		input_open();
 		status = BurnDrvInit();
+	}
+	if (status == 0 && roms_unread() > 0) {
+		xsdk_log_write("game: %u of its ROMs couldn't be read", (unsigned)roms_unread());
+		return 1;
 	}
 	return status;
 }

@@ -4,6 +4,12 @@
 
 Play arcade classics on your Xbox 360: Street Fighter, Metal Slug, Marvel vs. Capcom and many more.
 
+![Game list, with title screen, gameplay picture and details](docs/screenshots/list.png)
+
+| Search | Filters and sort order |
+|---|---|
+| ![Search with an on-screen keyboard](docs/screenshots/search.png) | ![Filters by system, genre, players and clones](docs/screenshots/filters.png) |
+
 ## Install
 
 You need an Xbox 360 that runs homebrew.

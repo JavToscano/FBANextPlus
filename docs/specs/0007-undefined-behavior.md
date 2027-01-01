@@ -1,0 +1,32 @@
+# 0007: Right only by luck
+
+## Problem
+
+Two bugs don't show on the console's build today, but a new compiler or other options could bring them out.
+
+- **Colors:** 80 games, all but Demon's World of Toaplan's and Raizing's, and Act-Fancer and Trio The Punch. The ones
+  looked at are right in the big-endian build, and some are wrong in the little-endian one: Batsugun on bright green,
+  Battle Garegga on blue. Rally Bike is the exception: its cars differ too, which colors don't explain.
+- **Memory:** IGS PGM games, such as Knights of Valour, DoDonPachi DOJ and Ketsui. In the bench they crash as they end,
+  and Ketsui and ESPGaluda as they start, since those start twice. The console's `malloc` may well hide it.
+
+## Cause
+
+- `CalcCol()` uses `r`, `g` and `b` to work out their own first values (`src/burn/drv/toaplan/toa_palette.cpp:24`). So
+  does `palette_update()` (`src/burn/drv/dataeast/d_actfancr.cpp:211`).
+- `pgm_run.cpp:514` calls `realloc()` on a block from `BurnMalloc()`. If it moves, the memory manager still has the old
+  address, and frees it again at the end.
+
+## What to do
+
+- Work out the five or four bits first, and then copy their top bits into the low ones.
+- Allocate the smaller block with `BurnMalloc()`, copy, and free the first with `BurnFree()`. Or leave it at its first
+  size, if the memory isn't needed.
+
+## Done when
+
+- [ ] The compiler has no `-Wuninitialized` warnings left in those two files.
+- [ ] Toaplan's and Act-Fancer's games show the same images in both builds. Any that still differ are listed here, with
+      the reason. `rallybik` probably needs a look at its sprites' byte order.
+- [ ] The games of `d_pgm.cpp` start and end well in the bench, with guard pages.
+- [ ] On a console, `batsugun` has its right colors, and `kov` and `ket` start and end.

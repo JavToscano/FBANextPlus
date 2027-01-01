@@ -1,0 +1,42 @@
+# Specs
+
+Work found by reviewing FBANextPlus on 1 January 2027, at `38c8712`: every file of `xsdk`, and 2,896 games run for 600
+frames each with the core built for both byte orders. None of it ran on a console.
+
+Each spec is one pull request, unless it says otherwise. Change its status here in that pull request.
+
+| Spec | What | Kind | Needs | Status |
+|---|---|---|---|---|
+| [0001](0001-test-bench.md) | Test bench that runs every game without a console | Tool | | To do |
+| [0002](0002-failed-starts.md) | A game that can't start mustn't crash the program | Bug, ours | | To do |
+| [0003](0003-not-working-games.md) | Leave games that don't work out of the list | Bug, ours | | To do |
+| [0004](0004-silent-games.md) | Silence for games without emulated sound | Bug, ours | | To do |
+| [0005](0005-any-controller.md) | Play with a controller in any position | Bug, ours | | To do |
+| [0006](0006-crashing-games.md) | Games that crash or write outside their memory | Bug, inherited | 0001 | To do |
+| [0007](0007-undefined-behavior.md) | Colors and memory that are right only by luck | Bug, inherited | 0001 | To do |
+| [0008](0008-taito-graphics.md) | Taito F2 and B graphics, 59 games | Bug, inherited | 0001 | To do |
+| [0009](0009-kaneko-graphics.md) | Kaneko 16 graphics, 17 games | Bug, inherited | 0001 | To do |
+| [0010](0010-other-boards-graphics.md) | Other boards' graphics, about 78 games | Bug, inherited | 0001 | To do |
+| [0011](0011-analog-controls.md) | Wheels, guns and dials, 147 games | Feature | | To do |
+| [0012](0012-frame-skipping.md) | Keep the speed of games that are too slow | Performance | | To do |
+| [0013](0013-second-thread.md) | Draw and play sound on another core | Performance | 0012 | To do |
+| [0014](0014-save-folders.md) | Keep scores and settings without preparing folders | Bug, ours | | To do |
+
+"Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
+checked.
+
+## Order
+
+1. 0002 to 0005: small, and they keep the program from crashing or getting stuck.
+2. 0001, which the core's fixes are checked with.
+3. 0006 and 0007, then 0008 to 0010, by number of games.
+4. 0014, 0011, 0012 and 0013.
+
+0002 to 0005 and 0011 to 0014 touch `main.cpp`, `input.cpp` or `menu.cpp`, as the new menu in `feat/modern-menu` does.
+Start them from `main` once it's merged. Line numbers are those of `38c8712`.
+
+## Done, for every spec
+
+- `xsdk/build.sh` builds without new warnings.
+- Street Fighter II, Metal Slug, Marvel vs. Capcom, Street Fighter III 3rd Strike and 1941 still work on a console.
+- The pull request says what was tried on a console, and what wasn't.

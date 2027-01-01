@@ -1,0 +1,140 @@
+// The game's sound. The display sets the pace and isn't exactly 60 Hz, so the sound is stretched or squeezed by up to
+// 0.5% to keep the same amount of it waiting to play.
+#include "sound.h"
+
+#include <string.h>
+
+#include "xsdk/audio.h"
+#include "xsdk/log.h"
+
+enum {
+	FRAMES_AHEAD = 12,
+	// Samples waiting, on average, when the next image's sound arrives: 25 ms, which with the core's own time has the
+	// sound heard as its image shows, two refreshes after it's made (video.c). It covers one late image too.
+	TARGET_SAMPLES = 1200,
+	PENDING_SAMPLES = 4096,
+};
+
+static const float MOST_STRETCH = 0.005f;
+static const float LEVEL_SMOOTHING = 0.05f;
+
+static bool is_open;
+static uint32_t image_samples;
+static float normal_step;
+// Stereo samples not handed to the kernel yet, as they don't fill one of its frames or it had no room.
+static float pending[PENDING_SAMPLES][2];
+static uint32_t pending_count;
+static uint32_t queued_frames;
+static uint32_t gaps;
+static float smooth_level;
+// Where the next sample is read, between the last image's final sample (0) and this one's first (1).
+static float position;
+static float last[2];
+
+bool sound_open(uint32_t made_samples, uint32_t played_samples)
+{
+	const NTSTATUS status = xsdk_audio_open(FRAMES_AHEAD);
+	if (!NT_SUCCESS(status)) {
+		xsdk_log_write("sound: xsdk_audio_open failed: 0x%08X", (unsigned)status);
+		return false;
+	}
+	pending_count = 0;
+	queued_frames = 0;
+	gaps = 0;
+	image_samples = made_samples;
+	normal_step = (float)made_samples / (float)played_samples;
+	smooth_level = TARGET_SAMPLES;
+	position = 0.0f;
+	memset(last, 0, sizeof last);
+	is_open = true;
+	return true;
+}
+
+static void add_sample(float left, float right)
+{
+	if (pending_count == PENDING_SAMPLES)
+		return;
+	pending[pending_count][0] = left;
+	pending[pending_count][1] = right;
+	pending_count++;
+}
+
+static uint32_t waiting_samples(void)
+{
+	XsdkAudioStats stats;
+	xsdk_audio_stats(&stats);
+	return pending_count + (queued_frames - stats.played) * XSDK_AUDIO_FRAME_SAMPLES;
+}
+
+// Hands the kernel the whole frames it has room for.
+static void queue_pending(void)
+{
+	uint32_t used = 0;
+	while (pending_count - used >= XSDK_AUDIO_FRAME_SAMPLES) {
+		float *frame;
+		if (xsdk_audio_next_frame(0, &frame) != 0)
+			break;
+		memset(frame, 0, XSDK_AUDIO_FRAME_FLOATS * sizeof *frame);
+		float *const left = frame + XSDK_AUDIO_FRONT_LEFT * XSDK_AUDIO_FRAME_SAMPLES;
+		float *const right = frame + XSDK_AUDIO_FRONT_RIGHT * XSDK_AUDIO_FRAME_SAMPLES;
+		for (uint32_t i = 0; i < XSDK_AUDIO_FRAME_SAMPLES; i++) {
+			left[i] = pending[used + i][0];
+			right[i] = pending[used + i][1];
+		}
+		xsdk_audio_queue_frame();
+		queued_frames++;
+		used += XSDK_AUDIO_FRAME_SAMPLES;
+	}
+	pending_count -= used;
+	memmove(pending, pending[used], pending_count * sizeof pending[0]);
+}
+
+void sound_play(const int16_t *samples)
+{
+	if (!is_open)
+		return;
+	uint32_t level = waiting_samples();
+	if (level < XSDK_AUDIO_FRAME_SAMPLES) {
+		// It ran out, or is starting: wait with silence for a full cushion, rather than crackle until it's back.
+		gaps += queued_frames != 0;
+		for (; level < TARGET_SAMPLES; level++)
+			add_sample(0.0f, 0.0f);
+		smooth_level = TARGET_SAMPLES;
+	}
+	smooth_level += ((float)level - smooth_level) * LEVEL_SMOOTHING;
+	float error = (smooth_level - TARGET_SAMPLES) / TARGET_SAMPLES;
+	if (error > 1.0f)
+		error = 1.0f;
+	if (error < -1.0f)
+		error = -1.0f;
+
+	const float step = normal_step * (1.0f + error * MOST_STRETCH);
+	while (position < image_samples) {
+		const uint32_t next = (uint32_t)position;
+		const float part = position - (float)next;
+		float out[2];
+		for (uint32_t side = 0; side < 2; side++) {
+			const float before = next ? samples[(next - 1) * 2 + side] / 32768.0f : last[side];
+			const float after = samples[next * 2 + side] / 32768.0f;
+			out[side] = before + (after - before) * part;
+		}
+		add_sample(out[0], out[1]);
+		position += step;
+	}
+	position -= image_samples;
+	for (uint32_t side = 0; side < 2; side++)
+		last[side] = samples[(image_samples - 1) * 2 + side] / 32768.0f;
+	queue_pending();
+}
+
+uint32_t sound_gaps(void)
+{
+	return gaps;
+}
+
+void sound_close(void)
+{
+	if (is_open)
+		xsdk_audio_close();
+	is_open = false;
+}

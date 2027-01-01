@@ -65,9 +65,9 @@ UINT8 *CDEmuReadQChannel()
 	return position;
 }
 
-INT32 CDEmuGetSoundBuffer(INT16 *buffer, INT32 samples)
+// Mixes the disc's music into the buffer, which already holds the game's sound, on cartridges too.
+INT32 CDEmuGetSoundBuffer(INT16 *, INT32)
 {
-	memset(buffer, 0, samples * 2 * sizeof(INT16));
 	return 0;
 }
 

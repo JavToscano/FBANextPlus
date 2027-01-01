@@ -31,7 +31,21 @@ target_compile_options(fba_core PRIVATE -w)
 set_source_files_properties("${FBA_ROOT}/src/burn/drv/neogeo/neo_run.cpp" PROPERTIES
 	INCLUDE_DIRECTORIES "${FBA_ROOT}/src/intf/cd")
 
-add_executable(FBANextPlus main.cpp frontend.cpp)
+# .zip files, for the ROMs.
+file(GLOB ZLIB_SOURCES "${FBA_ROOT}/src/dep/libs/zlib/*.c")
+add_library(fba_zip STATIC ${ZLIB_SOURCES} "${FBA_ROOT}/src/burner/unzip.c" "${FBA_ROOT}/src/burner/ioapi.c")
+target_include_directories(fba_zip PRIVATE "${FBA_ROOT}/src/dep/libs/zlib")
+target_compile_definitions(fba_zip PRIVATE NOUNCRYPT USE_FILE32API HAVE_UNISTD_H)
+target_compile_options(fba_zip PRIVATE -std=gnu99 -w)
+
+# The GPU and sound, away from the core's flags.
+add_library(fba_video STATIC video.c sound.c)
+set_target_properties(fba_video PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_options(fba_video PRIVATE -Wall -Wextra)
+# Writes fba_video_shaders.h, with game_vert and game_frag.
+xsdk_add_shaders(fba_video game.vert game.frag)
+
+add_executable(FBANextPlus main.cpp frontend.cpp input.cpp roms.cpp)
 target_include_directories(FBANextPlus PRIVATE "${FBA_ROOT}/src/intf/cd")
-target_link_libraries(FBANextPlus PRIVATE fba_core)
+target_link_libraries(FBANextPlus PRIVATE fba_core fba_zip fba_video)
 xsdk_add_xex(FBANextPlus NAME "FBANextPlus")

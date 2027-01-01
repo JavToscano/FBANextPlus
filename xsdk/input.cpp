@@ -1,0 +1,186 @@
+// Controllers to the game's buttons, by the names every driver gives them: "p1 up", "p1 fire 1", "p2 coin".
+#include "burnint.h"
+#include "input.h"
+
+extern "C" {
+#include "xsdk/kernel.h"
+#include "xsdk/log.h"
+}
+
+enum {
+	MAX_INPUTS = 256,
+	MAX_CONTROLLERS = 4,
+	STICK_THRESHOLD = 16000,
+	TRIGGER_THRESHOLD = 64,
+	// Above the controller's own 16 button bits.
+	LEFT_TRIGGER = 0x10000,
+	RIGHT_TRIGGER = 0x20000,
+};
+
+struct Binding {
+	UINT8 *value;
+	UINT8 player;
+	UINT32 buttons;
+};
+
+struct Switch {
+	UINT8 *value;
+	UINT8 setting;
+};
+
+static Binding bindings[MAX_INPUTS];
+static UINT32 binding_count;
+static Switch switches[MAX_INPUTS];
+static UINT32 switch_count;
+static UINT32 player_count;
+
+struct NamedButton {
+	const char *name;
+	UINT32 buttons;
+};
+
+static const NamedButton common[] = {
+	{ "coin", INPUT_GAMEPAD_BACK },
+	{ "start", INPUT_GAMEPAD_START },
+	{ "up", INPUT_GAMEPAD_DPAD_UP },
+	{ "down", INPUT_GAMEPAD_DPAD_DOWN },
+	{ "left", INPUT_GAMEPAD_DPAD_LEFT },
+	{ "right", INPUT_GAMEPAD_DPAD_RIGHT },
+	{ "select", INPUT_GAMEPAD_LEFT_THUMB },
+	{ NULL, 0 },
+};
+
+static const NamedButton four_buttons[] = {
+	{ "fire 1", INPUT_GAMEPAD_A },
+	{ "fire 2", INPUT_GAMEPAD_B },
+	{ "fire 3", INPUT_GAMEPAD_X },
+	{ "fire 4", INPUT_GAMEPAD_Y },
+	{ NULL, 0 },
+};
+
+// Punches over kicks, as on the cabinet.
+static const NamedButton six_buttons[] = {
+	{ "fire 1", INPUT_GAMEPAD_X },
+	{ "fire 2", INPUT_GAMEPAD_Y },
+	{ "fire 3", INPUT_GAMEPAD_RIGHT_SHOULDER },
+	{ "fire 4", INPUT_GAMEPAD_A },
+	{ "fire 5", INPUT_GAMEPAD_B },
+	{ "fire 6", RIGHT_TRIGGER },
+	{ "fire 7", INPUT_GAMEPAD_LEFT_SHOULDER },
+	{ "fire 8", LEFT_TRIGGER },
+	{ NULL, 0 },
+};
+
+static UINT32 find_button(const NamedButton *buttons, const char *name)
+{
+	for (; buttons->name; buttons++)
+		if (strcmp(buttons->name, name) == 0)
+			return buttons->buttons;
+	return 0;
+}
+
+static void open_switches()
+{
+	BurnDIPInfo dip;
+	INT32 offset = 0;
+	for (UINT32 i = 0; BurnDrvGetDIPInfo(&dip, i) == 0; i++) {
+		if (dip.nFlags == 0xF0) {
+			offset = dip.nInput;
+			break;
+		}
+	}
+	for (UINT32 i = 0; BurnDrvGetDIPInfo(&dip, i) == 0; i++) {
+		if (dip.nFlags != 0xFF)
+			continue;
+		BurnInputInfo input;
+		memset(&input, 0, sizeof input);
+		if (BurnDrvGetInputInfo(&input, dip.nInput + offset) || !input.pVal)
+			continue;
+		UINT32 s = 0;
+		while (s < switch_count && switches[s].value != input.pVal)
+			s++;
+		if (s == MAX_INPUTS)
+			continue;
+		if (s == switch_count) {
+			switches[s].value = input.pVal;
+			switches[s].setting = 0;
+			switch_count++;
+		}
+		switches[s].setting = (switches[s].setting & ~dip.nMask) | (dip.nSetting & dip.nMask);
+	}
+}
+
+void input_open()
+{
+	binding_count = 0;
+	switch_count = 0;
+	player_count = BurnDrvGetMaxPlayers();
+	if (player_count > MAX_CONTROLLERS)
+		player_count = MAX_CONTROLLERS;
+
+	BurnInputInfo input;
+	const NamedButton *fire = four_buttons;
+	for (UINT32 i = 0; BurnDrvGetInputInfo(&input, i) == 0; i++)
+		if (input.szInfo && strcmp(input.szInfo, "p1 fire 5") == 0)
+			fire = six_buttons;
+	for (UINT32 i = 0; binding_count < MAX_INPUTS && BurnDrvGetInputInfo(&input, i) == 0; i++) {
+		const char *info = input.szInfo;
+		if (input.nType != BIT_DIGITAL || !input.pVal || !info)
+			continue;
+		if (info[0] != 'p' || info[1] < '1' || info[1] > '4' || info[2] != ' ')
+			continue;
+		UINT32 buttons = find_button(common, info + 3);
+		if (!buttons)
+			buttons = find_button(fire, info + 3);
+		if (!buttons) {
+			xsdk_log_write("input: no button for %s (%s)", input.szName, info);
+			continue;
+		}
+		Binding *binding = &bindings[binding_count++];
+		binding->value = input.pVal;
+		binding->player = info[1] - '1';
+		binding->buttons = buttons;
+	}
+	open_switches();
+	for (UINT32 i = 0; i < switch_count; i++)
+		*switches[i].value = switches[i].setting;
+}
+
+static UINT32 read_controller(UINT32 player)
+{
+	INPUT_STATE state;
+	memset(&state, 0, sizeof state);
+	if (XamInputGetState(player, 0, &state) != ERROR_SUCCESS)
+		return 0;
+	UINT32 held = state.gamepad.buttons;
+	if (state.gamepad.thumb_ly > STICK_THRESHOLD)
+		held |= INPUT_GAMEPAD_DPAD_UP;
+	if (state.gamepad.thumb_ly < -STICK_THRESHOLD)
+		held |= INPUT_GAMEPAD_DPAD_DOWN;
+	if (state.gamepad.thumb_lx < -STICK_THRESHOLD)
+		held |= INPUT_GAMEPAD_DPAD_LEFT;
+	if (state.gamepad.thumb_lx > STICK_THRESHOLD)
+		held |= INPUT_GAMEPAD_DPAD_RIGHT;
+	if (state.gamepad.left_trigger > TRIGGER_THRESHOLD)
+		held |= LEFT_TRIGGER;
+	if (state.gamepad.right_trigger > TRIGGER_THRESHOLD)
+		held |= RIGHT_TRIGGER;
+	return held;
+}
+
+bool input_read()
+{
+	// Not Back and Start, which softmodded consoles take for screenshots.
+	const UINT32 leave = INPUT_GAMEPAD_LEFT_THUMB | INPUT_GAMEPAD_RIGHT_THUMB;
+	UINT32 held[MAX_CONTROLLERS] = { 0, 0, 0, 0 };
+	for (UINT32 player = 0; player < player_count; player++) {
+		held[player] = read_controller(player);
+		if ((held[player] & leave) == leave)
+			return false;
+	}
+	for (UINT32 i = 0; i < binding_count; i++)
+		*bindings[i].value = (held[bindings[i].player] & bindings[i].buttons) != 0;
+	for (UINT32 i = 0; i < switch_count; i++)
+		*switches[i].value = switches[i].setting;
+	return true;
+}

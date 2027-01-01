@@ -1,0 +1,35 @@
+#ifndef FBA_VIDEO_H
+#define FBA_VIDEO_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+	// The image the core draws, in R5G6B5.
+	uint32_t width;
+	uint32_t height;
+	// The shape of the cabinet's screen, as the player sees it.
+	uint32_t aspect_x;
+	uint32_t aspect_y;
+	// The image lies on its side, its top to the left of the screen; then, upside down.
+	bool vertical;
+	bool flipped;
+} VideoImage;
+
+// Opens the GPU and a 720p display. What goes wrong is logged.
+bool video_open(const VideoImage *image);
+// Shows one image, and text over it if it isn't NULL. Waits for the display, which sets the game's pace.
+bool video_show(const uint16_t *pixels, const char *text);
+// Refreshes that had no new image to show.
+uint32_t video_missed(void);
+void video_close(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

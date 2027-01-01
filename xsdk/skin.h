@@ -1,24 +1,21 @@
 #ifndef FBA_SKIN_H
 #define FBA_SKIN_H
 
-// Draws with FBANext's images and fonts into a screen of R5G6B5 pixels. Positions are the skin's own, in pixels.
+// Draws the menu's shapes, pictures and text into a screen of R5G6B5 pixels. Colours are 0xRRGGBB, and opacities 0 to 255.
 
 enum {
 	SKIN_WIDTH = 1280,
 	SKIN_HEIGHT = 720,
-	// The size of what's drawn for each, in points, as the skin gives them.
-	FONT_LIST = 0,	// 18
-	FONT_INFO,	// 14, narrowed
-	FONT_LABEL,	// 12
-	FONT_SMALL,	// 10
-	FONT_TITLE,	// 18, in the logo's font
+	// Inter, by its size in pixels (make_skin.py).
+	FONT_LOGO = 0,	// 34, bold
+	FONT_TITLE,	// 28, bold
+	FONT_HEAD,	// 24, bold
+	FONT_ROW,	// 19
+	FONT_TEXT,	// 17
+	FONT_SMALL,	// 16
 	FONTS,
-	IMAGE_HOVER = 0,
-	IMAGE_A,
-	IMAGE_BACK,
-	IMAGE_LEFT_BUMPER,
-	IMAGE_RIGHT_BUMPER,
-	IMAGE_NO_TITLE,
+	IMAGE_EMBLEM = 0,
+	IMAGE_WORDMARK,
 	IMAGES,
 };
 
@@ -29,12 +26,22 @@ enum SkinAlign {
 };
 
 void skin_open();
-// Starts a screen afresh, with the background.
-void skin_clear(UINT16 *screen);
+void skin_fill(UINT16 *screen, INT32 x, INT32 y, INT32 width, INT32 height, UINT32 color, UINT32 opacity = 255);
+// A rectangle with rounded corners, and a border inside it. A border of 0 leaves none.
+void skin_box(UINT16 *screen, INT32 x, INT32 y, INT32 width, INT32 height, INT32 radius, UINT32 fill, UINT32 edge,
+	INT32 border);
+// The outline of such a rectangle alone, at an opacity, for the glow around what's chosen.
+void skin_ring(UINT16 *screen, INT32 x, INT32 y, INT32 width, INT32 height, INT32 radius, UINT32 color, INT32 border,
+	UINT32 opacity);
+void skin_picture(UINT16 *screen, INT32 x, INT32 y, const UINT16 *pixels, INT32 width, INT32 height);
+// A rectangle with its corners cut, and a border inside it.
+void skin_chamfer(UINT16 *screen, INT32 x, INT32 y, INT32 width, INT32 height, INT32 cut, UINT32 fill, UINT32 edge,
+	INT32 border);
 void skin_image(UINT16 *screen, INT32 image, INT32 x, INT32 y);
-// One line, over its shadow, from x to x + width; what doesn't fit ends in an ellipsis. Colours are 0xRRGGBB.
-void skin_text(UINT16 *screen, INT32 font, INT32 x, INT32 y, INT32 width, SkinAlign align, UINT32 color, const char *text);
-// A rectangle, at an opacity of 0 to 255.
-void skin_fill(UINT16 *screen, INT32 x, INT32 y, INT32 width, INT32 height, UINT32 color, UINT32 opacity);
+INT32 skin_image_width(INT32 image);
+INT32 skin_measure(INT32 font, const char *text);
+// One line, centred on middle, from x to x + width; what doesn't fit ends in an ellipsis. Returns the width drawn.
+INT32 skin_text(UINT16 *screen, INT32 font, INT32 x, INT32 middle, INT32 width, SkinAlign align, UINT32 color,
+	const char *text);
 
 #endif

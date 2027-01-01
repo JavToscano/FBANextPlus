@@ -21,8 +21,18 @@ Games aren't included.
 |---|---|
 | D-pad or left stick | Move |
 | A | Play |
+| X | Filters and sort order |
+| Y | Search |
 | LB / RB | Change system |
 | LT / RT | Page up / down |
+| Back | Look for new games |
+
+| In the search | |
+|---|---|
+| A | Type, or play the game picked |
+| X / Y | Delete / space |
+| Start | Go to the results |
+| B | Back |
 
 | In a game | |
 |---|---|

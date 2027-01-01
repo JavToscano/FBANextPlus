@@ -17,7 +17,11 @@ enum {
 	MENU_NEXT = 1 << 7,
 	MENU_PAGE_UP = 1 << 8,
 	MENU_PAGE_DOWN = 1 << 9,
-	MENU_LEAVE = 1 << 10,	// the last
+	MENU_BACK = 1 << 10,	// B
+	MENU_X = 1 << 11,
+	MENU_Y = 1 << 12,
+	MENU_START = 1 << 13,
+	MENU_LEAVE = 1 << 14,	// the last
 };
 // What any of the controllers holds down, for the menu.
 UINT32 input_menu();

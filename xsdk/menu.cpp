@@ -1,12 +1,11 @@
-// FBANext's list of games, laid out as its skin has it (src/intf/Skin/RomList.xui) and drawn without XUI.
+// The games there are, how they're searched and filtered, and what the buttons do. screens.cpp draws it all.
 #include <algorithm>
-#include <string>
 #include <time.h>
-#include <vector>
 
 #include "burnint.h"
 #include "input.h"
 #include "menu.h"
+#include "menu_state.h"
 #include "png.h"
 #include "roms.h"
 #include "skin.h"
@@ -18,115 +17,144 @@ extern "C" {
 }
 
 enum {
-	ROWS = 14,
-	ROW_HEIGHT = 38,
-	LIST_X = 69,
-	LIST_Y = 102,
-	LIST_WIDTH = 590,
-	INFO_X = 819,
-	INFO_WIDTH = 430,
-	PICTURE_WIDTH = 216,
-	PICTURE_HEIGHT = 159,
-	PICTURE_Y = 533,
-	TITLE_X = 738,
-	PREVIEW_X = 1011,
-	WHITE = 0xFFFFFF,
-	GREY = 0xEBEBEB,
-	GREEN = 0xC9FF00,
-	RED = 0xFF8080,
 	POLL_MS = 8,
 	// A direction held moves again after the first, then every one of the others.
 	FIRST_REPEAT_MS = 350,
 	REPEAT_MS = 50,
 	// Pictures are read once the list has been still this long, as the disk would hold it up.
 	PICTURE_DELAY_MS = 200,
-};
-
-enum Focus {
-	FOCUS_LIST,
-	FOCUS_CLONES,
-	FOCUS_PLAYERS,
-};
-
-struct Filter {
-	const char *name;
-	INT32 hardware;	// the driver's hardware code's top byte, or ALL
-};
-
-struct Flag {
-	INT32 flag;
-	const char *name;
-};
-
-struct Entry {
-	UINT32 driver;
-	std::string name;
+	// Each drawing of the loading screen waits for the display, so not every ROM gets one.
+	LOADING_DRAW_MS = 100,
+	OPTION_COLUMNS = 3,
 };
 
 static const INT32 ALL = -1;
 
-static const Filter filters[] = {
-	{ "All Hardware", ALL },
-	{ "Capcom CPS1", HARDWARE_PREFIX_CAPCOM >> 24 },
-	{ "Capcom CPS2", HARDWARE_PREFIX_CPS2 >> 24 },
-	{ "Capcom CPS3", HARDWARE_PREFIX_CPS3 >> 24 },
+const System systems[] = {
+	{ "All", ALL },
+	{ "CPS1", HARDWARE_PREFIX_CAPCOM >> 24 },
+	{ "CPS2", HARDWARE_PREFIX_CPS2 >> 24 },
+	{ "CPS3", HARDWARE_PREFIX_CPS3 >> 24 },
 	{ "NeoGeo", HARDWARE_PREFIX_SNK >> 24 },
-	{ "Taito", HARDWARE_PREFIX_TAITO >> 24 },
-	{ "Sega", HARDWARE_PREFIX_SEGA >> 24 },
-	{ "IGS PGM", HARDWARE_PREFIX_IGS_PGM >> 24 },
-	{ "Psikyo", HARDWARE_PREFIX_PSIKYO >> 24 },
-	{ "Konami", HARDWARE_PREFIX_KONAMI >> 24 },
-	{ "Kaneko", HARDWARE_PREFIX_KANEKO >> 24 },
 	{ "Cave", HARDWARE_PREFIX_CAVE >> 24 },
+	{ "Sega", HARDWARE_PREFIX_SEGA >> 24 },
+	{ "Taito", HARDWARE_PREFIX_TAITO >> 24 },
+	{ "Konami", HARDWARE_PREFIX_KONAMI >> 24 },
+	{ "PGM", HARDWARE_PREFIX_IGS_PGM >> 24 },
+	{ "Psikyo", HARDWARE_PREFIX_PSIKYO >> 24 },
 	{ "Toaplan", HARDWARE_PREFIX_TOAPLAN >> 24 },
+	{ "Kaneko", HARDWARE_PREFIX_KANEKO >> 24 },
 	{ "Irem", HARDWARE_PREFIX_IREM >> 24 },
 	{ "Data East", HARDWARE_PREFIX_DATAEAST >> 24 },
+	{ "Technos", HARDWARE_PREFIX_TECHNOS >> 24 },
+	{ "Seta", HARDWARE_PREFIX_SETA >> 24 },
 	{ "Galaxian", HARDWARE_PREFIX_GALAXIAN >> 24 },
 	{ "Pacman", HARDWARE_PREFIX_PACMAN >> 24 },
-	{ "Technos", HARDWARE_PREFIX_TECHNOS >> 24 },
-	{ "Pre 90's", HARDWARE_PREFIX_MISC_PRE90S >> 24 },
-	{ "Post 90's", HARDWARE_PREFIX_MISC_POST90S >> 24 },
-	{ "Sega Megadrive", HARDWARE_PREFIX_SEGA_MEGADRIVE >> 24 },
+	{ "Pre 90s", HARDWARE_PREFIX_MISC_PRE90S >> 24 },
+	{ "Post 90s", HARDWARE_PREFIX_MISC_POST90S >> 24 },
+	{ "Megadrive", HARDWARE_PREFIX_SEGA_MEGADRIVE >> 24 },
 	{ "PC Engine", HARDWARE_PREFIX_PCENGINE >> 24 },
 	{ "SNES", HARDWARE_PREFIX_NINTENDO_SNES >> 24 },
-	{ "Seta", HARDWARE_PREFIX_SETA >> 24 },
 };
-static const INT32 FILTERS = sizeof filters / sizeof filters[0];
+const INT32 SYSTEMS = sizeof systems / sizeof systems[0];
 
-static const Flag genres[] = {
-	{ GBF_HORSHOOT, "Shooter - Horizontal" }, { GBF_VERSHOOT, "Shooter - Vertical" },
-	{ GBF_SCRFIGHT, "Fighter - Scrolling" }, { GBF_VSFIGHT, "Fighter - Versus" }, { GBF_BIOS, "BIOS" },
-	{ GBF_BREAKOUT, "Breakout" }, { GBF_CASINO, "Casino" }, { GBF_BALLPADDLE, "Ball & Paddle" }, { GBF_MAZE, "Maze" },
-	{ GBF_MINIGAMES, "Mini-Games" }, { GBF_PINBALL, "Pinball" }, { GBF_PLATFORM, "Platform" },
-	{ GBF_PUZZLE, "Puzzle" }, { GBF_QUIZ, "Quiz" }, { GBF_SPORTSMISC, "Sports - Misc" },
-	{ GBF_SPORTSFOOTBALL, "Sports - Football" }, { GBF_MISC, "Misc" }, { GBF_MAHJONG, "Mahjong" },
-	{ GBF_RACING, "Racing" }, { GBF_SHOOT, "Shooter - Other" }, { 0, NULL },
+static const Genre genres[] = {
+	{ 0, "All" },
+	{ GBF_VSFIGHT, "Versus fighting" }, { GBF_SCRFIGHT, "Beat 'em up" }, { GBF_HORSHOOT, "Horizontal shooter" },
+	{ GBF_VERSHOOT, "Vertical shooter" }, { GBF_SHOOT, "Other shooter" }, { GBF_PLATFORM, "Platform" },
+	{ GBF_PUZZLE, "Puzzle" }, { GBF_SPORTSFOOTBALL, "Football" }, { GBF_SPORTSMISC, "Sports" },
+	{ GBF_RACING, "Racing" }, { GBF_MAZE, "Maze" }, { GBF_BREAKOUT, "Breakout" }, { GBF_BALLPADDLE, "Ball & paddle" },
+	{ GBF_PINBALL, "Pinball" }, { GBF_QUIZ, "Quiz" }, { GBF_MAHJONG, "Mahjong" }, { GBF_CASINO, "Casino" },
+	{ GBF_MINIGAMES, "Mini-games" }, { GBF_MISC, "Misc" },
 };
+static const INT32 GENRES = sizeof genres / sizeof genres[0];
 
-static const Flag families[] = {
+static const Genre families[] = {
 	{ FBF_MSLUG, "Metal Slug" }, { FBF_SF, "Street Fighter" }, { FBF_KOF, "King of Fighters" },
 	{ FBF_DSTLK, "Darkstalkers" }, { FBF_FATFURY, "Fatal Fury" }, { FBF_SAMSHO, "Samurai Shodown" },
-	{ FBF_19XX, "19XX" }, { FBF_SONICWI, "Aero Fighters" }, { FBF_PWRINST, "Power Instinct" }, { 0, NULL },
+	{ FBF_19XX, "19XX" }, { FBF_SONICWI, "Aero Fighters" }, { FBF_PWRINST, "Power Instinct" },
 };
 
-static const Flag boards[] = {
-	{ BDF_PROTOTYPE, "Prototype" }, { BDF_BOOTLEG, "Bootleg" }, { BDF_HACK, "Hack" }, { BDF_HOMEBREW, "Homebrew" },
-	{ BDF_DEMO, "Demo" }, { 0, NULL },
-};
+static const char *const players[] = { "Any", "2 or more", "3 or more" };
+static const char *const clones[] = { "Shown", "Hidden" };
+static const char *const sorts[] = { "Name (A-Z)", "Year (newest)", "Year (oldest)" };
+static const char *const rows[FILTER_ROWS] = { "System", "Genre", "Players", "Clones", "Sort order" };
 
+const char KEYS[] = "1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM.";
+
+Menu menu;
+static INT32 per_system[sizeof systems / sizeof systems[0]];
 static UINT16 screen[SKIN_WIDTH * SKIN_HEIGHT];
-static UINT16 title_picture[PICTURE_WIDTH * PICTURE_HEIGHT];
-static UINT16 preview_picture[PICTURE_WIDTH * PICTURE_HEIGHT];
-static bool has_title;
-static bool has_preview;
-static std::vector<Entry> games;	// those there are .zip files for
-static std::vector<UINT32> shown;	// those the filters let through
-static INT32 selected;
-static INT32 first_row;
-static INT32 filter;
-static bool hide_clones;
-static bool only_3_or_4_players;
-static Focus focus;
+static Loading loading;
+static UINT32 loading_read;
+static UINT32 loading_drawn_ms;
+
+const char *row_name(INT32 row)
+{
+	return rows[row];
+}
+
+INT32 option_count(INT32 row)
+{
+	const INT32 counts[FILTER_ROWS] = { SYSTEMS, GENRES, 3, 2, 3 };
+	return counts[row];
+}
+
+const char *option_name(INT32 row, INT32 option)
+{
+	switch (row) {
+		case ROW_SYSTEM: return systems[option].name;
+		case ROW_GENRE: return genres[option].name;
+		case ROW_PLAYERS: return players[option];
+		case ROW_CLONES: return clones[option];
+	}
+	return sorts[option];
+}
+
+INT32 system_games(INT32 system)
+{
+	return per_system[system];
+}
+
+std::string text_of(UINT32 which)
+{
+	const char *text = BurnDrvGetTextA(which);
+	return text ? text : "";
+}
+
+static std::string names_of(const Genre *list, INT32 count, INT32 set)
+{
+	std::string names;
+	for (INT32 i = 0; i < count; i++)
+		if (set & list[i].flag)
+			names += (names.empty() ? "" : ", ") + std::string(list[i].name);
+	return names;
+}
+
+std::string genre_names(INT32 flags)
+{
+	return names_of(genres, GENRES, flags);
+}
+
+std::string family_names(INT32 flags)
+{
+	return names_of(families, sizeof families / sizeof families[0], flags);
+}
+
+static INT32 system_index(UINT32 hardware)
+{
+	const INT32 prefix = (hardware & ~HARDWARE_PREFIX_CARTRIDGE) >> 24;
+	for (INT32 i = 1; i < SYSTEMS; i++)
+		if (systems[i].hardware == prefix)
+			return i;
+	return 0;
+}
+
+const char *system_of(UINT32 hardware)
+{
+	const INT32 i = system_index(hardware);
+	return i ? systems[i].name : "Arcade";
+}
 
 static UINT32 now_ms()
 {
@@ -135,10 +163,11 @@ static UINT32 now_ms()
 	return (UINT32)((UINT64)now.tv_sec * 1000 + now.tv_nsec / 1000000);
 }
 
-static std::string text_of(UINT32 which)
+static std::string lower(std::string text)
 {
-	const char *text = BurnDrvGetTextA(which);
-	return text ? text : "";
+	for (size_t i = 0; i < text.size(); i++)
+		text[i] = (char)tolower((UINT8)text[i]);
+	return text;
 }
 
 static bool by_name(const Entry &a, const Entry &b)
@@ -147,232 +176,374 @@ static bool by_name(const Entry &a, const Entry &b)
 	return order ? order < 0 : a.driver < b.driver;
 }
 
+// The games' order is by name, so a stable sort keeps that within each year.
+struct ByYear {
+	bool newest;
+	bool operator()(UINT32 a, UINT32 b) const
+	{
+		const INT32 x = menu.games[a].year, y = menu.games[b].year;
+		return newest ? x > y : x < y;
+	}
+};
+
 static void find_games()
 {
 	const UINT32 start = now_ms();
 	const UINT32 zips = roms_scan();
-	games.clear();
+	menu.games.clear();
+	memset(per_system, 0, sizeof per_system);
 	for (nBurnDrvActive = 0; nBurnDrvActive < nBurnDrvCount; nBurnDrvActive++) {
 		if ((BurnDrvGetFlags() & BDF_BOARDROM) || !roms_has(BurnDrvGetTextA(DRV_NAME)))
 			continue;
 		Entry entry;
 		entry.driver = nBurnDrvActive;
 		entry.name = text_of(DRV_FULLNAME);
-		games.push_back(entry);
+		entry.search = lower(entry.name + '\n' + text_of(DRV_NAME) + '\n' + text_of(DRV_MANUFACTURER));
+		entry.year = atoi(text_of(DRV_DATE).c_str());
+		menu.games.push_back(entry);
+		per_system[0]++;
+		const INT32 system = system_index(BurnDrvGetHardwareCode());
+		if (system)
+			per_system[system]++;
 	}
 	nBurnDrvActive = 0;
-	std::sort(games.begin(), games.end(), by_name);
-	xsdk_log_write("menu: %u games in %u .zip files, found in %u ms", (unsigned)games.size(), (unsigned)zips,
+	std::sort(menu.games.begin(), menu.games.end(), by_name);
+	xsdk_log_write("menu: %u games in %u .zip files, found in %u ms", (unsigned)menu.games.size(), (unsigned)zips,
 		(unsigned)(now_ms() - start));
+}
+
+static void forget_pictures()
+{
+	menu.has_title = false;
+	menu.has_snap = false;
+}
+
+// Keeps a list's selection inside it, and the window of rows on the selection.
+static void place(INT32 row, INT32 count, INT32 visible, INT32 *selected, INT32 *first)
+{
+	*selected = row >= count ? count - 1 : row;
+	if (*selected < 0)
+		*selected = 0;
+	if (*first > *selected)
+		*first = *selected;
+	if (*first < *selected - visible + 1)
+		*first = *selected - visible + 1;
 }
 
 static void select(INT32 row)
 {
-	const INT32 last = (INT32)shown.size() - 1;
-	selected = row > last ? last : row;
-	if (selected < 0)
-		selected = 0;
-	if (first_row > selected)
-		first_row = selected;
-	if (first_row < selected - ROWS + 1)
-		first_row = selected - ROWS + 1;
-	has_title = false;
-	has_preview = false;
+	place(row, (INT32)menu.shown.size(), LIST_ROWS, &menu.selected, &menu.first_row);
+	forget_pictures();
+}
+
+static void select_result(INT32 row)
+{
+	place(row, (INT32)menu.results.size(), RESULT_ROWS, &menu.result, &menu.first_result);
 }
 
 // Goes through the filters again, staying on the same game if it's still there.
 static void apply_filters()
 {
-	const INT32 before = selected < (INT32)shown.size() ? (INT32)games[shown[selected]].driver : -1;
-	INT32 row = 0;
-	shown.clear();
-	for (UINT32 i = 0; i < games.size(); i++) {
-		nBurnDrvActive = games[i].driver;
-		const INT32 hardware = (BurnDrvGetHardwareCode() & ~HARDWARE_PREFIX_CARTRIDGE) >> 24;
-		if (filters[filter].hardware != ALL && filters[filter].hardware != hardware)
+	const INT32 before = menu.selected < (INT32)menu.shown.size()
+		? (INT32)menu.games[menu.shown[menu.selected]].driver : -1;
+	const INT32 *set = menu.choices.value;
+	const INT32 hardware = systems[set[ROW_SYSTEM]].hardware;
+	const INT32 genre = genres[set[ROW_GENRE]].flag;
+	menu.shown.clear();
+	for (UINT32 i = 0; i < menu.games.size(); i++) {
+		nBurnDrvActive = menu.games[i].driver;
+		if (hardware != ALL && hardware != (INT32)((BurnDrvGetHardwareCode() & ~HARDWARE_PREFIX_CARTRIDGE) >> 24))
 			continue;
-		if ((hide_clones && (BurnDrvGetFlags() & BDF_CLONE)) || (only_3_or_4_players && BurnDrvGetMaxPlayers() < 3))
+		if (genre && !(BurnDrvGetGenreFlags() & genre))
 			continue;
-		if ((INT32)games[i].driver == before)
-			row = (INT32)shown.size();
-		shown.push_back(i);
+		if (set[ROW_PLAYERS] && BurnDrvGetMaxPlayers() < set[ROW_PLAYERS] + 1)
+			continue;
+		if (set[ROW_CLONES] && (BurnDrvGetFlags() & BDF_CLONE))
+			continue;
+		menu.shown.push_back(i);
 	}
-	first_row = 0;
+	if (set[ROW_SORT]) {
+		ByYear order = { set[ROW_SORT] == 1 };
+		std::stable_sort(menu.shown.begin(), menu.shown.end(), order);
+	}
+	INT32 row = 0;
+	for (UINT32 i = 0; i < menu.shown.size(); i++)
+		if ((INT32)menu.games[menu.shown[i]].driver == before)
+			row = (INT32)i;
+	menu.first_row = 0;
 	select(row);
 }
 
-static std::string names_of(const Flag *flags, INT32 set)
+// The search looks through every game, whatever the filters are.
+static void find_results()
 {
-	std::string names;
-	for (; flags->name; flags++)
-		if (set & flags->flag)
-			names += (names.empty() ? "" : ", ") + std::string(flags->name);
-	return names;
+	const std::string query = lower(menu.query);
+	menu.results.clear();
+	for (UINT32 i = 0; i < menu.games.size(); i++)
+		if (menu.games[i].search.find(query) != std::string::npos)
+			menu.results.push_back(i);
+	menu.first_result = 0;
+	select_result(0);
 }
 
-static void draw_info(const char *label, INT32 y, const std::string &text)
+// Moves the list to the result picked, dropping the filters if they hide it.
+static void go_to_result()
 {
-	skin_text(screen, FONT_INFO, 700, y, 110, ALIGN_RIGHT, GREEN, label);
-	skin_text(screen, FONT_INFO, INFO_X, y, INFO_WIDTH, ALIGN_LEFT, WHITE, text.c_str());
-}
-
-static void draw_game()
-{
-	if (shown.empty())
-		return;
-	nBurnDrvActive = games[shown[selected]].driver;
-	draw_info("Game Info", 248, text_of(DRV_FULLNAME));
-
-	const std::string parent = text_of(DRV_PARENT);
-	std::string name = text_of(DRV_NAME);
-	if (!parent.empty())
-		name += (BurnDrvGetFlags() & BDF_CLONE ? " (clone of " : " (uses ROMs from ") + parent + ")";
-	draw_info("ROM Name", 268, name);
-
-	char players[32];
-	snprintf(players, sizeof players, "%d player%s", (int)BurnDrvGetMaxPlayers(),
-		BurnDrvGetMaxPlayers() == 1 ? "" : "s max");
-	std::string board = names_of(boards, BurnDrvGetFlags());
-	board += (board.empty() ? "" : ", ") + std::string(players);
-	draw_info("ROM Info", 288, board);
-
-	std::string genre = names_of(genres, BurnDrvGetGenreFlags());
-	const std::string family = names_of(families, BurnDrvGetFamilyFlags());
-	if (!family.empty())
-		genre += " (" + family + ")";
-	draw_info("Genre", 306, genre);
-
-	std::string maker = text_of(DRV_MANUFACTURER);
-	maker = (maker.empty() ? "Unknown" : maker) + " (" + text_of(DRV_DATE) + ", " + text_of(DRV_SYSTEM)
-		+ (BurnDrvGetHardwareCode() & HARDWARE_PREFIX_CARTRIDGE ? " cartridge)" : " hardware)");
-	draw_info("Released by", 325, maker);
-	draw_info("Notes", 343, text_of(DRV_COMMENT));
-}
-
-static void draw_list()
-{
-	if (shown.empty()) {
-		skin_text(screen, FONT_LIST, LIST_X, LIST_Y + ROW_HEIGHT, LIST_WIDTH, ALIGN_LEFT, GREY,
-			games.empty() ? "No games in the roms folder" : "No games here");
-		return;
-	}
-	for (INT32 row = 0; row < ROWS && first_row + row < (INT32)shown.size(); row++) {
-		const INT32 y = LIST_Y + row * ROW_HEIGHT;
-		const bool chosen = first_row + row == selected;
-		if (chosen && focus == FOCUS_LIST)
-			skin_image(screen, IMAGE_HOVER, 30, y - 13);
-		skin_text(screen, FONT_LIST, LIST_X, y + 4, LIST_WIDTH, ALIGN_LEFT, chosen ? WHITE : 0xB0B0B0,
-			games[shown[first_row + row]].name.c_str());
+	const UINT32 game = menu.results[menu.result];
+	for (INT32 pass = 0; pass < 2; pass++) {
+		for (UINT32 i = 0; i < menu.shown.size(); i++)
+			if (menu.shown[i] == game) {
+				menu.first_row = 0;
+				select((INT32)i);
+				return;
+			}
+		const INT32 sort = menu.choices.value[ROW_SORT];
+		memset(&menu.choices, 0, sizeof menu.choices);
+		menu.choices.value[ROW_SORT] = sort;
+		apply_filters();
 	}
 }
 
-static void draw_checkbox(INT32 y, bool checked, bool focused, const char *label)
+// LB and RB go past the systems with no games.
+static void step_system(INT32 by)
 {
-	const UINT32 color = focused ? GREEN : GREY;
-	skin_fill(screen, 726, y, 20, 20, color, 255);
-	skin_fill(screen, 728, y + 2, 16, 16, 0x0F0F0F, 255);
-	if (checked)
-		skin_fill(screen, 731, y + 5, 10, 10, GREEN, 255);
-	skin_text(screen, FONT_INFO, 758, y - 1, 490, ALIGN_LEFT, color, label);
+	INT32 system = menu.choices.value[ROW_SYSTEM];
+	do
+		system = (system + by + SYSTEMS) % SYSTEMS;
+	while (system && !per_system[system]);
+	menu.choices.value[ROW_SYSTEM] = system;
+	apply_filters();
 }
 
-static void draw_picture(INT32 x, const char *label, INT32 label_x, INT32 label_width, const UINT16 *pixels)
+static void open_search()
 {
-	skin_text(screen, FONT_LABEL, label_x, 511, label_width, ALIGN_CENTRE, WHITE, label);
-	if (!pixels) {
-		skin_image(screen, IMAGE_NO_TITLE, x, PICTURE_Y);
+	menu.view = VIEW_SEARCH;
+	menu.in_results = false;
+	menu.key = 10;	// Q
+	find_results();
+}
+
+static void type(char letter)
+{
+	if (menu.query.size() < QUERY_LENGTH && !(letter == ' ' && menu.query.empty())) {
+		menu.query += letter;
+		find_results();
+	}
+}
+
+static void erase()
+{
+	if (!menu.query.empty()) {
+		menu.query.erase(menu.query.size() - 1);
+		find_results();
+	}
+}
+
+static void to_results()
+{
+	if (!menu.results.empty())
+		menu.in_results = true;
+}
+
+static void move_key(UINT32 button)
+{
+	const INT32 letters = KEY_COLUMNS * LETTER_ROWS;
+	// Wide keys, by the columns each one spans.
+	static const INT32 wide_at[KEY_COLUMNS] = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 2 };
+	static const INT32 column_of[WIDE_KEYS] = { 1, 4, 7 };
+	if (menu.key >= letters) {
+		const INT32 wide = menu.key - letters;
+		if (button == MENU_LEFT && wide)
+			menu.key--;
+		else if (button == MENU_RIGHT) {
+			if (wide < WIDE_KEYS - 1)
+				menu.key++;
+			else
+				to_results();
+		} else if (button == MENU_UP)
+			menu.key = letters - KEY_COLUMNS + column_of[wide];
+		else if (button == MENU_DOWN)
+			menu.key = column_of[wide];
 		return;
 	}
-	for (INT32 y = 0; y < PICTURE_HEIGHT; y++)
-		memcpy(&screen[(PICTURE_Y + y) * SKIN_WIDTH + x], &pixels[y * PICTURE_WIDTH], PICTURE_WIDTH * sizeof *pixels);
+	// Delete takes the last two columns' place.
+	if (menu.key == DELETE_KEY && button == MENU_RIGHT) {
+		to_results();
+		return;
+	}
+	const INT32 column = menu.key % KEY_COLUMNS;
+	const INT32 row = menu.key / KEY_COLUMNS;
+	if (button == MENU_LEFT)
+		menu.key = column ? menu.key - 1 : menu.key + KEY_COLUMNS - 1;
+	else if (button == MENU_RIGHT) {
+		if (column < KEY_COLUMNS - 1)
+			menu.key++;
+		else
+			to_results();
+	} else if (button == MENU_UP)
+		menu.key = row ? menu.key - KEY_COLUMNS : letters + wide_at[column];
+	else if (button == MENU_DOWN)
+		menu.key = row < LETTER_ROWS - 1 ? menu.key + KEY_COLUMNS : letters + wide_at[column];
+	if (menu.key == DELETE_KEY + 1)
+		menu.key = DELETE_KEY;
 }
 
-static void draw(const char *note)
+static void press_key()
 {
-	skin_clear(screen);
-	draw_list();
-	draw_game();
-	draw_checkbox(94, hide_clones, focus == FOCUS_CLONES, "Hide Clones");
-	draw_checkbox(135, only_3_or_4_players, focus == FOCUS_PLAYERS, "Show 3 or 4 Player Games Only");
-	skin_image(screen, IMAGE_LEFT_BUMPER, 757, 22);
-	skin_image(screen, IMAGE_RIGHT_BUMPER, 1104, 22);
-	skin_text(screen, FONT_TITLE, 825, 42, 274, ALIGN_CENTRE, WHITE, filters[filter].name);
-	if (note)
-		skin_text(screen, FONT_LIST, 723, 372, 524, ALIGN_CENTRE, RED, note);
-	skin_image(screen, IMAGE_BACK, 724, 406);
-	skin_text(screen, FONT_LABEL, 764, 413, 480, ALIGN_LEFT, GREY, "Re-Scan Roms");
-	skin_image(screen, IMAGE_A, 516, 658);
-	skin_text(screen, FONT_LABEL, 555, 665, 130, ALIGN_LEFT, GREY, "Launch Game");
-	draw_picture(TITLE_X, "Title Screen", 714, 264, has_title ? title_picture : NULL);
-	draw_picture(PREVIEW_X, "InGame Preview", 985, 264, has_preview ? preview_picture : NULL);
+	const INT32 letters = KEY_COLUMNS * LETTER_ROWS;
+	if (menu.key == DELETE_KEY)
+		erase();
+	else if (menu.key < letters)
+		type(KEYS[menu.key]);
+	else if (menu.key == letters)
+		type(' ');
+	else if (menu.key == letters + 1) {
+		menu.query.clear();
+		find_results();
+	} else
+		to_results();
+}
 
-	char count[64];
-	snprintf(count, sizeof count, "Showing %u of %u games", (unsigned)shown.size(), (unsigned)games.size());
-	skin_text(screen, FONT_SMALL, 24, 702, 400, ALIGN_LEFT, GREY, count);
-	skin_text(screen, FONT_SMALL, 440, 702, 400, ALIGN_CENTRE, GREY, "LT / RT: page     Both sticks in: exit");
-	skin_text(screen, FONT_SMALL, 1056, 702, 200, ALIGN_RIGHT, GREY, "FBANextPlus");
+// True once a game is picked to play.
+static bool press_search(UINT32 button)
+{
+	if (button == MENU_X) {
+		erase();
+	} else if (button == MENU_Y) {
+		type(' ');
+	} else if (menu.in_results) {
+		const INT32 count = (INT32)menu.results.size();
+		switch (button) {
+			case MENU_UP: select_result(menu.result ? menu.result - 1 : count - 1); break;
+			case MENU_DOWN: select_result(menu.result < count - 1 ? menu.result + 1 : 0); break;
+			case MENU_PAGE_UP: select_result(menu.result - RESULT_ROWS); break;
+			case MENU_PAGE_DOWN: select_result(menu.result + RESULT_ROWS); break;
+			case MENU_LEFT: case MENU_BACK: case MENU_START: menu.in_results = false; break;
+			case MENU_ACCEPT:
+				go_to_result();
+				menu.view = VIEW_LIST;
+				return true;
+		}
+	} else {
+		switch (button) {
+			case MENU_UP: case MENU_DOWN: case MENU_LEFT: case MENU_RIGHT: move_key(button); break;
+			case MENU_ACCEPT: press_key(); break;
+			case MENU_START: to_results(); break;
+			case MENU_BACK: menu.view = VIEW_LIST; break;
+		}
+	}
+	// Deleting or typing can leave no results to be in.
+	if (menu.results.empty())
+		menu.in_results = false;
+	return false;
+}
+
+static void show_row(INT32 row)
+{
+	menu.filter_row = (row + FILTER_ROWS) % FILTER_ROWS;
+	menu.option = menu.choices.value[menu.filter_row];
+}
+
+static void press_filters(UINT32 button)
+{
+	const INT32 count = option_count(menu.filter_row);
+	const INT32 columns = menu.filter_row == ROW_SYSTEM || menu.filter_row == ROW_GENRE ? OPTION_COLUMNS : 1;
+	if (button == MENU_PREVIOUS || button == MENU_NEXT) {
+		show_row(menu.filter_row + (button == MENU_NEXT ? 1 : -1));
+	} else if (button == MENU_X) {
+		memset(&menu.choices, 0, sizeof menu.choices);
+		show_row(menu.filter_row);
+		apply_filters();
+	} else if (button == MENU_BACK) {
+		if (menu.in_options) {
+			menu.in_options = false;
+		} else {
+			menu.choices = menu.before;
+			apply_filters();
+			menu.view = VIEW_LIST;
+		}
+	} else if (button == MENU_START) {
+		menu.view = VIEW_LIST;
+	} else if (!menu.in_options) {
+		switch (button) {
+			case MENU_UP: show_row(menu.filter_row - 1); break;
+			case MENU_DOWN: show_row(menu.filter_row + 1); break;
+			case MENU_RIGHT: menu.in_options = true; break;
+			case MENU_ACCEPT: menu.view = VIEW_LIST; break;
+		}
+	} else {
+		switch (button) {
+			case MENU_UP: if (menu.option >= columns) menu.option -= columns; break;
+			case MENU_DOWN: if (menu.option + columns < count) menu.option += columns; break;
+			case MENU_LEFT:
+				if (menu.option % columns)
+					menu.option--;
+				else
+					menu.in_options = false;
+				break;
+			case MENU_RIGHT: if (menu.option % columns < columns - 1 && menu.option < count - 1) menu.option++; break;
+			case MENU_ACCEPT:
+				menu.choices.value[menu.filter_row] = menu.option;
+				apply_filters();
+				menu.in_options = false;
+				break;
+		}
+	}
+}
+
+// True once a game is picked to play.
+static bool press(UINT32 button)
+{
+	if (menu.view == VIEW_SEARCH)
+		return press_search(button);
+	if (menu.view == VIEW_FILTERS) {
+		press_filters(button);
+		return false;
+	}
+	const INT32 count = (INT32)menu.shown.size();
+	switch (button) {
+		case MENU_UP: select(menu.selected ? menu.selected - 1 : count - 1); break;
+		case MENU_DOWN: select(menu.selected < count - 1 ? menu.selected + 1 : 0); break;
+		case MENU_PAGE_UP: select(menu.selected - LIST_ROWS); break;
+		case MENU_PAGE_DOWN: select(menu.selected + LIST_ROWS); break;
+		case MENU_PREVIOUS: step_system(-1); break;
+		case MENU_NEXT: step_system(1); break;
+		case MENU_SCAN:
+			find_games();
+			menu.shown.clear();
+			apply_filters();
+			break;
+		case MENU_X:
+			menu.view = VIEW_FILTERS;
+			menu.before = menu.choices;
+			menu.in_options = false;
+			show_row(ROW_SYSTEM);
+			break;
+		case MENU_Y: open_search(); break;
+		case MENU_ACCEPT: return count > 0;
+	}
+	return false;
 }
 
 // Its own, or else its parent's.
-static bool read_picture(const char *folder, UINT16 *pixels)
+static bool read_picture(const char *folder, UINT16 *pixels, INT32 width)
 {
 	const std::string names[] = { text_of(DRV_NAME), text_of(DRV_PARENT) };
 	for (UINT32 n = 0; n < 2; n++)
 		if (!names[n].empty() && png_read((std::string("game:\\") + folder + "\\" + names[n] + ".png").c_str(), pixels,
-				PICTURE_WIDTH, PICTURE_HEIGHT))
+				width, PICTURE_HEIGHT))
 			return true;
 	return false;
 }
 
 static void read_pictures()
 {
-	if (shown.empty())
+	if (menu.shown.empty())
 		return;
-	nBurnDrvActive = games[shown[selected]].driver;
-	has_title = read_picture("titles", title_picture);
-	has_preview = read_picture("previews", preview_picture);
-}
-
-static void step_filter(INT32 by)
-{
-	// Past those with no games.
-	const INT32 before = filter;
-	do {
-		filter = (filter + by + FILTERS) % FILTERS;
-		apply_filters();
-	} while (shown.empty() && filter != before);
-}
-
-static void press(UINT32 button)
-{
-	if (button == MENU_PREVIOUS || button == MENU_NEXT) {
-		step_filter(button == MENU_NEXT ? 1 : -1);
-	} else if (button == MENU_SCAN) {
-		find_games();
-		shown.clear();
-		apply_filters();
-	} else if (focus == FOCUS_LIST) {
-		const INT32 games_shown = (INT32)shown.size();
-		switch (button) {
-			case MENU_UP: select(selected ? selected - 1 : games_shown - 1); break;
-			case MENU_DOWN: select(selected < games_shown - 1 ? selected + 1 : 0); break;
-			case MENU_PAGE_UP: select(selected - ROWS); break;
-			case MENU_PAGE_DOWN: select(selected + ROWS); break;
-			case MENU_RIGHT: focus = FOCUS_CLONES; break;
-		}
-	} else {
-		switch (button) {
-			case MENU_UP: focus = FOCUS_CLONES; break;
-			case MENU_DOWN: focus = FOCUS_PLAYERS; break;
-			case MENU_LEFT: focus = FOCUS_LIST; break;
-			case MENU_ACCEPT: {
-				bool *option = focus == FOCUS_CLONES ? &hide_clones : &only_3_or_4_players;
-				*option = !*option;
-				apply_filters();
-				break;
-			}
-		}
-	}
+	nBurnDrvActive = menu.games[menu.shown[menu.selected]].driver;
+	menu.picture_width = BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL ? TALL_PICTURE_WIDTH : PICTURE_WIDTH;
+	menu.has_title = read_picture("titles", menu.title, menu.picture_width);
+	menu.has_snap = read_picture("previews", menu.snap, menu.picture_width);
 }
 
 void menu_open()
@@ -384,7 +555,7 @@ void menu_open()
 
 bool menu_choose()
 {
-	static const UINT32 repeating = MENU_UP | MENU_DOWN | MENU_PAGE_UP | MENU_PAGE_DOWN;
+	static const UINT32 repeating = MENU_UP | MENU_DOWN | MENU_LEFT | MENU_RIGHT | MENU_PAGE_UP | MENU_PAGE_DOWN;
 	// What's held from before, such as the sticks that ended a game, has to be let go first.
 	UINT32 before = ~0u;
 	UINT32 repeat_at = 0;
@@ -410,21 +581,20 @@ bool menu_choose()
 
 		if (pressed & MENU_LEAVE)
 			return false;
-		if ((pressed & MENU_ACCEPT) && focus == FOCUS_LIST && !shown.empty()) {
-			nBurnDrvActive = games[shown[selected]].driver;
+		for (UINT32 button = 1; button < MENU_LEAVE; button <<= 1) {
+			if (!(pressed & button) || !press(button))
+				continue;
+			nBurnDrvActive = menu.games[menu.shown[menu.selected]].driver;
 			if (screens)
 				xsdk_log_write("menu: %u screens, %u ms each, the slowest %u ms", (unsigned)screens,
 					(unsigned)(drawing_ms / screens), (unsigned)slowest_ms);
 			return true;
 		}
-		for (UINT32 button = 1; button < MENU_LEAVE; button <<= 1)
-			if (pressed & button)
-				press(button);
 		if (pressed) {
 			changed = true;
 			pictures_due = true;
 			moved_at = now;
-		} else if (pictures_due && now - moved_at >= PICTURE_DELAY_MS) {
+		} else if (pictures_due && menu.view == VIEW_LIST && now - moved_at >= PICTURE_DELAY_MS) {
 			read_pictures();
 			pictures_due = false;
 			changed = true;
@@ -434,7 +604,7 @@ bool menu_choose()
 			continue;
 		}
 		const UINT32 start = now_ms();
-		draw(NULL);
+		draw_menu(screen);
 		const UINT32 took = now_ms() - start;
 		screens++;
 		drawing_ms += took;
@@ -449,28 +619,45 @@ bool menu_choose()
 void menu_show_loading()
 {
 	const UINT32 driver = nBurnDrvActive;
-	draw("Loading Game....");
+	// The game may have been picked before its pictures were read.
+	read_pictures();
 	nBurnDrvActive = driver;
+	// Kept, as the core's texts aren't ours to ask for while it starts the game.
+	loading.name = text_of(DRV_FULLNAME);
+	loading.system = system_of(BurnDrvGetHardwareCode());
+	loading.details = text_of(DRV_NAME) + ".zip  |  " + text_of(DRV_MANUFACTURER) + "  |  " + text_of(DRV_DATE)
+		+ (BurnDrvGetFlags() & BDF_CLONE ? "  |  Clone" : "  |  Parent");
+	loading_read = 0;
+	loading_drawn_ms = now_ms();
+	draw_loading(screen, loading, 0, 0);
 	video_show(screen, NULL);
 }
 
-void menu_show_problem(const char *problem)
+void menu_loading_progress(UINT32 read, UINT32 total)
 {
-	draw(NULL);
-	skin_fill(screen, 0, 0, SKIN_WIDTH, SKIN_HEIGHT, 0x000000, 150);
-	skin_fill(screen, 290, 270, 700, 180, GREEN, 255);
-	skin_fill(screen, 292, 272, 696, 176, 0x0F0F0F, 255);
-	skin_text(screen, FONT_LIST, 320, 290, 640, ALIGN_CENTRE, GREEN, "This game couldn't start");
-	skin_text(screen, FONT_INFO, 320, 340, 640, ALIGN_CENTRE, WHITE, problem);
-	skin_image(screen, IMAGE_A, 600, 395);
-	skin_text(screen, FONT_LABEL, 640, 402, 100, ALIGN_LEFT, GREY, "OK");
-	if (!video_show(screen, NULL))
+	// A game that starts twice reads them twice: the bar only goes forwards.
+	if (read <= loading_read)
 		return;
+	loading_read = read;
+	const UINT32 now = now_ms();
+	if (read < total && now - loading_drawn_ms < LOADING_DRAW_MS)
+		return;
+	loading_drawn_ms = now;
+	draw_loading(screen, loading, read, total);
+	video_show(screen, NULL);
+}
+
+bool menu_show_problem(const char *problem)
+{
+	draw_problem(screen, loading, problem);
+	if (!video_show(screen, NULL))
+		return false;
 	UINT32 before = ~0u;
 	for (;;) {
 		const UINT32 held = input_menu();
-		if (held & ~before)
-			return;
+		const UINT32 pressed = held & ~before;
+		if (pressed & (MENU_ACCEPT | MENU_BACK))
+			return (pressed & MENU_ACCEPT) != 0;
 		before = held;
 		xsdk_thread_sleep(POLL_MS);
 	}

@@ -220,13 +220,19 @@ int main()
 	menu_open();
 	bool has_display = open_menu_display();
 	while (has_display && menu_choose()) {
-		char problem[128] = "";
-		menu_show_loading();
-		has_display = play(problem, sizeof problem);
-		roms_close();
-		if (has_display && problem[0]) {
-			xsdk_log_write("game: %s", problem);
-			menu_show_problem(problem);
+		bool again = true;
+		while (has_display && again) {
+			char problem[128] = "";
+			menu_show_loading();
+			roms_on_progress(menu_loading_progress);
+			has_display = play(problem, sizeof problem);
+			roms_on_progress(NULL);
+			again = false;
+			if (has_display && problem[0]) {
+				xsdk_log_write("game: %s", problem);
+				again = menu_show_problem(problem);
+			}
+			roms_close();
 		}
 	}
 	if (has_display)

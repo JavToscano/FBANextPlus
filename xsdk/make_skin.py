@@ -1,30 +1,20 @@
-"""Turns FBANext's skin (src/intf/Skin) into what skin.cpp draws: make_skin.py <skin folder> <output.bin> [little]
+"""Bakes the menu's fonts and images into what skin.cpp draws: make_skin.py <xsdk folder> <output.bin> [little]
 
-The output is, in order, with every number in the console's byte order unless "little" is given:
-- the background, SCREEN_WIDTH x SCREEN_HEIGHT R5G6B5 pixels;
-- each of IMAGES, width and height as 16 bits, then its pixels as 8-bit alpha, red, green and blue;
-- each of FONTS: its line height and ascent, then for each of CHARACTERS its left, top, width, height, advance (in 16ths
-  of a pixel) and a zero, as signed 16 bits, then its pixels as 8-bit coverage, padded to 2 bytes.
-skin.cpp reads them in the same order.
+The output has, with every number in the console's byte order unless "little" is given, each of IMAGES: its width and
+height as 16 bits, then its pixels as 8-bit alpha, red, green and blue. Then each of FONTS: its line height and ascent, then for each of CHARACTERS its left, top, width, height, advance (in 16ths of a pixel) and a zero, as signed
+16 bits, then its pixels as 8-bit coverage, padded to 2 bytes. skin.cpp reads them in the same order.
 """
 import struct
 import sys
 import zlib
 from pathlib import Path
 
-SCREEN_WIDTH, SCREEN_HEIGHT = 1280, 720
-BACKGROUND = "fbanext-bg-all.png"
-IMAGES = [
-    ("list-hover.png", 660, 62),
-    ("Xbox360_Button_A.png", 32, 32),
-    ("Xbox360_Button_Back.png", 32, 32),
-    ("lbumper.png", 64, 56),
-    ("rbumper.png", 64, 56),
-    ("no_title.png", 216, 159),
-]
-# A point is 4/3 of a pixel, as XUI has it at 720p.
-FONTS = [("FBA.ttf", 24, 1.0), ("FBA.ttf", 19, 0.9), ("FBA.ttf", 16, 1.0), ("FBA.ttf", 13, 1.0), ("LogoFont.ttf", 24, 1.0)]
+# File and size in pixels, in the order of skin.h's fonts.
+FONTS = [("Inter-Bold.ttf", 34), ("Inter-Bold.ttf", 28), ("Inter-Bold.ttf", 24), ("Inter-SemiBold.ttf", 19),
+         ("Inter-SemiBold.ttf", 17), ("Inter-SemiBold.ttf", 16)]
 CHARACTERS = range(32, 127)
+# In the order of skin.h's images.
+IMAGES = ["emblem.png", "wordmark.png"]
 # Lines a pixel is cut into, to smooth the letters' edges.
 SUBLINES = 5
 CURVE_STEPS = 6
@@ -66,56 +56,6 @@ def read_png(path):
         rows.append(row)
         above = row
     return width, height, step, rows
-
-
-def spans(size, target):
-    """For each target pixel, the source pixels it covers and how much of each."""
-    result = []
-    for i in range(target):
-        start, end = i * size / target, (i + 1) * size / target
-        parts = []
-        for j in range(int(start), min(size, int(end) + 1)):
-            part = min(end, j + 1) - max(start, j)
-            if part > 1e-9:
-                parts.append((j, part / (end - start)))
-        result.append(parts)
-    return result
-
-
-def resize(image, width, height):
-    """Averages the source pixels under each new one; colours weigh by their alpha. Rows of (a, r, g, b)."""
-    source_width, source_height, step, rows = image
-    across, down = spans(source_width, width), spans(source_height, height)
-    result = []
-    for ys in down:
-        line = []
-        for xs in across:
-            a = r = g = b = 0.0
-            for y, wy in ys:
-                row = rows[y]
-                for x, wx in xs:
-                    i = x * step
-                    alpha = wy * wx * (row[i + 3] if step == 4 else 255)
-                    a += alpha
-                    r += alpha * row[i]
-                    g += alpha * row[i + 1]
-                    b += alpha * row[i + 2]
-            line.append((a, r / a, g / a, b / a) if a else (0.0, 0.0, 0.0, 0.0))
-        result.append(line)
-    return result
-
-
-def background(image, order):
-    # An ordered dither: in 16 bits, its dark slopes would show as bands.
-    bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-    out = bytearray()
-    for y, line in enumerate(resize(image, SCREEN_WIDTH, SCREEN_HEIGHT)):
-        values = []
-        for x, (_, r, g, b) in enumerate(line):
-            nudge = (bayer[y & 3][x & 3] + 0.5) / 16
-            values.append(int(r * 31 / 255 + nudge) << 11 | int(g * 63 / 255 + nudge) << 5 | int(b * 31 / 255 + nudge))
-        out += struct.pack(f"{order}{SCREEN_WIDTH}H", *values)
-    return out
 
 
 class Font:
@@ -282,28 +222,32 @@ def draw_glyph(contours, across, up):
     return left, top, width, height, bytes(min(255, round(c * 255)) for c in cover)
 
 
-def bake_font(font, size, squeeze, order):
+def bake_font(font, size, order):
     scale = size / font.units
     ascent, descent = round(font.ascent * scale), round(font.descent * scale)
     out = bytearray(struct.pack(f"{order}2h", ascent - descent, ascent))
     for character in CHARACTERS:
         glyph = font.characters.get(character, 0)
-        left, top, width, height, cover = draw_glyph(font.contours(glyph), scale * squeeze, scale)
-        out += struct.pack(f"{order}6h", left, top, width, height, round(font.advance(glyph) * scale * squeeze * 16), 0)
+        left, top, width, height, cover = draw_glyph(font.contours(glyph), scale, scale)
+        out += struct.pack(f"{order}6h", left, top, width, height, round(font.advance(glyph) * scale * 16), 0)
         out += cover + bytes(len(cover) & 1)
     return out
 
 
 def main():
-    skin, output = Path(sys.argv[1]), Path(sys.argv[2])
+    folder, output = Path(sys.argv[1]), Path(sys.argv[2])
     order = "<" if sys.argv[3:] == ["little"] else ">"
-    out = background(read_png(skin / BACKGROUND), order)
-    for name, width, height in IMAGES:
+    out = bytearray()
+    for name in IMAGES:
+        width, height, step, rows = read_png(folder / "images" / name)
+        if step != 4:
+            raise SystemExit(f"{name}: it needs an alpha channel")
         out += struct.pack(f"{order}2H", width, height)
-        for line in resize(read_png(skin / name), width, height):
-            out += bytes(min(255, round(v)) for pixel in line for v in pixel)
-    for name, size, squeeze in FONTS:
-        out += bake_font(Font(skin / name), size, squeeze, order)
+        for row in rows:
+            for x in range(width):
+                out += bytes((row[x * 4 + 3], *row[x * 4:x * 4 + 3]))
+    for name, size in FONTS:
+        out += bake_font(Font(folder / "fonts" / name), size, order)
     output.write_bytes(out)
 
 

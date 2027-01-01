@@ -45,18 +45,17 @@ target_compile_options(fba_video PRIVATE -Wall -Wextra)
 # Writes fba_video_shaders.h, with game_vert and game_frag.
 xsdk_add_shaders(fba_video game.vert game.frag)
 
-# FBANext's skin: its images and fonts, as skin.cpp draws them.
+# The menu's fonts and logo, as skin.cpp draws them.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-set(SKIN_FOLDER "${FBA_ROOT}/src/intf/Skin")
 set(SKIN_FILE "${CMAKE_CURRENT_BINARY_DIR}/skin.bin")
-file(GLOB SKIN_SOURCES "${SKIN_FOLDER}/*.png" "${SKIN_FOLDER}/*.ttf")
+file(GLOB SKIN_SOURCES fonts/*.ttf images/*.png)
 add_custom_command(OUTPUT "${SKIN_FILE}"
-	COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/make_skin.py" "${SKIN_FOLDER}" "${SKIN_FILE}"
+	COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/make_skin.py" "${CMAKE_CURRENT_SOURCE_DIR}" "${SKIN_FILE}"
 	DEPENDS make_skin.py ${SKIN_SOURCES} VERBATIM)
 set_source_files_properties(skin_data.c PROPERTIES
 	COMPILE_DEFINITIONS "SKIN_FILE=\"${SKIN_FILE}\"" OBJECT_DEPENDS "${SKIN_FILE}")
 
-add_executable(FBANextPlus main.cpp frontend.cpp input.cpp menu.cpp png.cpp roms.cpp skin.cpp skin_data.c)
+add_executable(FBANextPlus main.cpp frontend.cpp input.cpp menu.cpp screens.cpp png.cpp roms.cpp skin.cpp skin_data.c)
 target_include_directories(FBANextPlus PRIVATE "${FBA_ROOT}/src/intf/cd")
 target_link_libraries(FBANextPlus PRIVATE fba_core fba_zip fba_video)
 xsdk_add_xex(FBANextPlus NAME "FBANextPlus")

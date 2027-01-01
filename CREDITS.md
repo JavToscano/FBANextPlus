@@ -10,6 +10,9 @@ FBANextPlus is an unofficial fork of FBANext 0.2.97.31, the FB Alpha port for Xb
 - **Starting code:** [mLoaDs/FBANext360](https://github.com/mLoaDs/FBANext360), based on
   [magicseb/fbanext](https://github.com/magicseb/fbanext).
 
+The menu is set in [Inter](https://github.com/rsms/inter), by The Inter Project Authors, under the
+[SIL Open Font License](xsdk/fonts/OFL.txt).
+
 FB Alpha also uses code from MAME and other projects, listed in [its license](src/license.txt).
 
 ## FBANext's thanks

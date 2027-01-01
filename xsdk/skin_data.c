@@ -1,4 +1,4 @@
-// What make_skin.py packed, as it is. SKIN_FILE is its path.
+// The fonts make_skin.py baked, as it is. SKIN_FILE is its path.
 __asm__(
 	".section .rodata\n"
 	".balign 4\n"

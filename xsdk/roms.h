@@ -16,4 +16,16 @@ UINT32 roms_unread();
 const char *roms_problem();
 void roms_close();
 
+// Called as each of the game's ROMs is read, with how many have been and how many there are. NULL for none.
+void roms_on_progress(void (*progress)(UINT32 read, UINT32 total));
+// The size of the game's ROMs, in bytes, once roms_open has run.
+UINT32 roms_size();
+
+struct RomFault {
+	char name[64];
+	bool missing;	// or else found, but not the expected dump
+};
+// The ROMs roms_open didn't find as the game needs them, missing ones first. The list lasts until the next roms_open.
+UINT32 roms_faults(const RomFault **faults);
+
 #endif

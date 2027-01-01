@@ -20,6 +20,7 @@ enum {
 	MAX_ROMS = 1024,
 	// A worn disk can fail to read something, then manage it a moment later.
 	READ_TRIES = 6,
+	MAX_FAULTS = 16,
 	RETRY_MS = 250,
 };
 
@@ -41,6 +42,13 @@ static UINT32 rom_count;
 static std::vector<std::string> folders;	// the ROMs' own, then those in it
 static std::vector<std::string> names;	// of the .zip files, in lower case and in order
 static char problem[128];
+static void (*on_progress)(UINT32, UINT32);
+static bool read_already[MAX_ROMS];
+static UINT32 read_count;
+static UINT32 wanted_count;
+static UINT32 total_size;
+static RomFault faults[MAX_FAULTS];
+static UINT32 fault_count;
 
 static std::string lower(std::string text)
 {
@@ -191,6 +199,12 @@ static INT32 __cdecl load_rom(UINT8 *dest, INT32 *written, INT32 i)
 				xsdk_log_write("roms: %s read at attempt %u", name ? name : "?", (unsigned)attempt);
 			if (written)
 				*written = bytes;
+			if (!read_already[i]) {
+				read_already[i] = true;
+				read_count++;
+				if (on_progress)
+					on_progress(read_count < wanted_count ? read_count : wanted_count, wanted_count);
+			}
 			return 0;
 		}
 		xsdk_log_write("roms: reading %s failed, attempt %u of %u", name ? name : "?", (unsigned)attempt,
@@ -213,10 +227,49 @@ UINT32 roms_unread()
 	return unread_count;
 }
 
+void roms_on_progress(void (*progress)(UINT32, UINT32))
+{
+	on_progress = progress;
+}
+
+UINT32 roms_size()
+{
+	return total_size;
+}
+
+UINT32 roms_faults(const RomFault **list)
+{
+	*list = faults;
+	return fault_count;
+}
+
+static void add_fault(const char *name, bool missing)
+{
+	if (fault_count == MAX_FAULTS) {
+		if (!missing)
+			return;
+		fault_count--;
+	}
+	// Missing ones go ahead of wrong ones.
+	UINT32 at = fault_count;
+	while (missing && at && !faults[at - 1].missing) {
+		faults[at] = faults[at - 1];
+		at--;
+	}
+	snprintf(faults[at].name, sizeof faults[at].name, "%s", name);
+	faults[at].missing = missing;
+	fault_count++;
+}
+
 bool roms_open()
 {
 	roms_close();
 	problem[0] = '\0';
+	fault_count = 0;
+	total_size = 0;
+	wanted_count = 0;
+	read_count = 0;
+	memset(read_already, 0, sizeof read_already);
 	while (rom_count < MAX_ROMS && BurnDrvGetRomInfo(NULL, rom_count) == 0)
 		rom_count++;
 	open_zips();
@@ -231,6 +284,10 @@ bool roms_open()
 		BurnRomInfo rom;
 		memset(&rom, 0, sizeof rom);
 		BurnDrvGetRomInfo(&rom, i);
+		if (rom.nType && found[i].zip) {
+			wanted_count++;
+			total_size += rom.nLen;
+		}
 		if (!rom.nType || by_crc[i])
 			continue;
 		char *name = NULL;
@@ -240,6 +297,8 @@ bool roms_open()
 			xsdk_log_write("roms: %s isn't the expected dump", name ? name : "?");
 		else if (needed)
 			xsdk_log_write("roms: %s is missing", name ? name : "?");
+		if (found[i].zip || needed)
+			add_fault(name ? name : "?", !found[i].zip);
 		if (needed && !found[i].zip && missing++ == 0)
 			snprintf(problem, sizeof problem, "%s is missing", name ? name : "A ROM");
 	}

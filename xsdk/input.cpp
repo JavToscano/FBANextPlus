@@ -79,6 +79,13 @@ static UINT32 find_button(const NamedButton *buttons, const char *name)
 	return 0;
 }
 
+// The volume buttons inside a CPS2 cabinet, which its drivers put after the player's: fire 7 and 8 in some games, but as
+// low as fire 2 and 3 in others. The console has a volume of its own.
+static bool is_volume(const BurnInputInfo *input)
+{
+	return input->szName && strncmp(input->szName, "Volume ", 7) == 0;
+}
+
 static void open_switches()
 {
 	BurnDIPInfo dip;
@@ -121,11 +128,11 @@ void input_open()
 	BurnInputInfo input;
 	const NamedButton *fire = four_buttons;
 	for (UINT32 i = 0; BurnDrvGetInputInfo(&input, i) == 0; i++)
-		if (input.szInfo && strcmp(input.szInfo, "p1 fire 5") == 0)
+		if (input.szInfo && strcmp(input.szInfo, "p1 fire 5") == 0 && !is_volume(&input))
 			fire = six_buttons;
 	for (UINT32 i = 0; binding_count < MAX_INPUTS && BurnDrvGetInputInfo(&input, i) == 0; i++) {
 		const char *info = input.szInfo;
-		if (input.nType != BIT_DIGITAL || !input.pVal || !info)
+		if (input.nType != BIT_DIGITAL || !input.pVal || !info || is_volume(&input))
 			continue;
 		if (info[0] != 'p' || info[1] < '1' || info[1] > '4' || info[2] != ' ')
 			continue;

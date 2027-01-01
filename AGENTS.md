@@ -18,7 +18,8 @@ Do not attribute anything in this repository to an AI or assistant:
 FBANextPlus is an unofficial fork of FBANext 0.2.97.31, the FB Alpha port for Xbox 360.
 Goal: a faster interface and game search.
 
-- The current code targets Microsoft's XDK and does not build with xSDK.
+- The program in `xsdk/` builds with xSDK (`CONTRIBUTING.md`), using the emulator in `src/burn` and `src/cpu`.
+- FBANext's original interface, in `src/burner/xbox` and `src/intf`, needs Microsoft's XDK and is kept for reference.
 - License: `src/license.txt`. No commercial use or donations, and changes must be published.
 - Do not commit ROMs, XDK material or credentials.
 - Keep the credits for Lantus, MagicSeb, Team FB Alpha and Final Burn.

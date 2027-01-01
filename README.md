@@ -2,8 +2,6 @@
 
 Unofficial fork of FBANext 0.2.97.31, the FB Alpha port for Xbox 360.
 
-**Goal (in development, not implemented yet):** a faster interface and game search.
-
 ## Credits and license
 
 - FBANext for Xbox 360: Lantus and MagicSeb.

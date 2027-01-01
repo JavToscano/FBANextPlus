@@ -1,3 +1,21 @@
+# FBANextPlus
+
+Fork no oficial de FBANext 0.2.97.31, el port de FB Alpha para Xbox 360.
+
+**Objetivo (en desarrollo, todavía no implementado):** una interfaz más ágil y búsqueda de juegos.
+
+## Créditos y licencia
+
+- FBANext para Xbox 360: Lantus y MagicSeb.
+- Código de partida: [mLoaDs/FBANext360](https://github.com/mLoaDs/FBANext360), basado en [magicseb/fbanext](https://github.com/magicseb/fbanext).
+- FB Alpha: Team FB Alpha; Final Burn: Dave.
+
+Se distribuye bajo la licencia de FB Alpha, incluida íntegra en [src/license.txt](src/license.txt). **Prohibido el uso comercial y pedir donativos.** No se incluyen ROMs.
+
+---
+
+Lo que sigue es el README original.
+
 ![fbanextlogo](https://github.com/user-attachments/assets/4e4b2fb7-f29b-47db-97ca-7384716fc1f0)
 # FBANext360
 is a multi-arcade emulator based on the  FB Alpha (Final Burn Alpha).

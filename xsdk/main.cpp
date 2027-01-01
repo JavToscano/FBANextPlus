@@ -216,6 +216,7 @@ static bool play(char *problem, size_t size)
 
 int main()
 {
+	xsdk_log_write("FBANextPlus " FBANEXTPLUS_VERSION);
 	BurnLibInit();
 	menu_open();
 	bool has_display = open_menu_display();

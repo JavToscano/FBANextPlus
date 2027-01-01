@@ -1,6 +1,6 @@
 # FBANextPlus for xSDK (https://github.com/xenosworks/xsdk). Build it with xsdk/build.sh.
 cmake_minimum_required(VERSION 3.25)
-project(FBANextPlus C CXX)
+project(FBANextPlus VERSION 0.3 LANGUAGES C CXX)	# the one the menu and the log show
 
 include(core.cmake)
 
@@ -24,4 +24,6 @@ set_source_files_properties(skin_data.c PROPERTIES
 add_executable(FBANextPlus main.cpp frontend.cpp input.cpp menu.cpp screens.cpp png.cpp roms.cpp skin.cpp skin_data.c)
 target_include_directories(FBANextPlus PRIVATE "${FBA_ROOT}/src/intf/cd")
 target_link_libraries(FBANextPlus PRIVATE fba_core fba_zip fba_video)
-xsdk_add_xex(FBANextPlus NAME "FBANextPlus")
+set_source_files_properties(main.cpp screens.cpp PROPERTIES
+	COMPILE_DEFINITIONS "FBANEXTPLUS_VERSION=\"${PROJECT_VERSION}\"")
+xsdk_add_xex(FBANextPlus NAME "FBANextPlus" VERSION ${PROJECT_VERSION}.0.0)

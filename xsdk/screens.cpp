@@ -65,7 +65,10 @@ static void background(UINT16 *screen)
 	}
 	skin_fill(screen, 0, 112, 383, 3, CYAN, 190);
 	skin_image(screen, IMAGE_EMBLEM, LEFT - 12, 14);
-	skin_image(screen, IMAGE_WORDMARK, LEFT - 12 + skin_image_width(IMAGE_EMBLEM) + 10, 26);
+	const INT32 wordmark = LEFT - 12 + skin_image_width(IMAGE_EMBLEM) + 10;
+	skin_image(screen, IMAGE_WORDMARK, wordmark, 26);
+	// In the gap after the wordmark's second, shorter line.
+	skin_text(screen, FONT_SMALL, wordmark + 180, 72, 80, ALIGN_LEFT, GREY, "v" FBANEXTPLUS_VERSION);
 }
 
 static INT32 button_width(const char *button)

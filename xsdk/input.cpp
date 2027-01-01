@@ -15,6 +15,8 @@ enum {
 	// Above the controller's own 16 button bits.
 	LEFT_TRIGGER = 0x10000,
 	RIGHT_TRIGGER = 0x20000,
+	// Not Back and Start, which softmodded consoles take for screenshots.
+	LEAVE = INPUT_GAMEPAD_LEFT_THUMB | INPUT_GAMEPAD_RIGHT_THUMB,
 };
 
 struct Binding {
@@ -177,12 +179,10 @@ static UINT32 read_controller(UINT32 player)
 
 bool input_read()
 {
-	// Not Back and Start, which softmodded consoles take for screenshots.
-	const UINT32 leave = INPUT_GAMEPAD_LEFT_THUMB | INPUT_GAMEPAD_RIGHT_THUMB;
 	UINT32 held[MAX_CONTROLLERS] = { 0, 0, 0, 0 };
 	for (UINT32 player = 0; player < player_count; player++) {
 		held[player] = read_controller(player);
-		if ((held[player] & leave) == leave)
+		if ((held[player] & LEAVE) == LEAVE)
 			return false;
 	}
 	for (UINT32 i = 0; i < binding_count; i++)
@@ -190,4 +190,30 @@ bool input_read()
 	for (UINT32 i = 0; i < switch_count; i++)
 		*switches[i].value = switches[i].setting;
 	return true;
+}
+
+UINT32 input_menu()
+{
+	static const UINT32 buttons[][2] = {
+		{ INPUT_GAMEPAD_DPAD_UP, MENU_UP },
+		{ INPUT_GAMEPAD_DPAD_DOWN, MENU_DOWN },
+		{ INPUT_GAMEPAD_DPAD_LEFT, MENU_LEFT },
+		{ INPUT_GAMEPAD_DPAD_RIGHT, MENU_RIGHT },
+		{ INPUT_GAMEPAD_A, MENU_ACCEPT },
+		{ INPUT_GAMEPAD_BACK, MENU_SCAN },
+		{ INPUT_GAMEPAD_LEFT_SHOULDER, MENU_PREVIOUS },
+		{ INPUT_GAMEPAD_RIGHT_SHOULDER, MENU_NEXT },
+		{ LEFT_TRIGGER, MENU_PAGE_UP },
+		{ RIGHT_TRIGGER, MENU_PAGE_DOWN },
+	};
+	UINT32 result = 0;
+	for (UINT32 player = 0; player < MAX_CONTROLLERS; player++) {
+		const UINT32 held = read_controller(player);
+		for (UINT32 i = 0; i < sizeof buttons / sizeof buttons[0]; i++)
+			if (held & buttons[i][0])
+				result |= buttons[i][1];
+		if ((held & LEAVE) == LEAVE)
+			result |= MENU_LEAVE;
+	}
+	return result;
 }

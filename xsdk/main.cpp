@@ -1,9 +1,11 @@
-// Runs one game: the one named in game.txt beside the .xex, or else Street Fighter II. Pressing both sticks in ends it.
+// Shows the list of games and runs those picked from it. Pressing both sticks in ends a game, and then the program.
 #include <time.h>
 
 #include "burnint.h"
 #include "input.h"
+#include "menu.h"
 #include "roms.h"
+#include "skin.h"
 #include "sound.h"
 #include "video.h"
 
@@ -61,30 +63,6 @@ static void restart(Timing *timing, UINT64 now)
 static UINT32 __cdecl color_r5g6b5(INT32 r, INT32 g, INT32 b, INT32)
 {
 	return ((r << 8) & 0xF800) | ((g << 3) & 0x07E0) | ((b >> 3) & 0x001F);
-}
-
-static void read_game_name(char *name, size_t size)
-{
-	snprintf(name, size, "sf2");
-	FILE *file = fopen("game:\\game.txt", "r");
-	if (!file)
-		return;
-	char line[64];
-	if (fgets(line, sizeof line, file)) {
-		line[strcspn(line, " \t\r\n")] = '\0';
-		if (line[0])
-			snprintf(name, size, "%s", line);
-	}
-	fclose(file);
-}
-
-static bool select_game(const char *name)
-{
-	for (nBurnDrvActive = 0; nBurnDrvActive < nBurnDrvCount; nBurnDrvActive++)
-		if (strcmp(BurnDrvGetTextA(DRV_NAME), name) == 0)
-			return true;
-	nBurnDrvActive = 0;
-	return false;
 }
 
 // The sound a game makes for each image, by its own rate.
@@ -164,13 +142,31 @@ static INT32 start_game()
 	return status;
 }
 
-static bool play()
+static bool open_menu_display()
+{
+	VideoImage image;
+	memset(&image, 0, sizeof image);
+	image.width = SKIN_WIDTH;
+	image.height = SKIN_HEIGHT;
+	image.aspect_x = 16;
+	image.aspect_y = 9;
+	return video_open(&image);
+}
+
+// Runs the active driver. The menu stays on the display until the game has started, and is back on it afterwards, unless
+// the display fails. What kept the game from starting goes in problem.
+static bool play(char *problem, size_t size)
 {
 	INT32 width, height, aspect_x, aspect_y;
 	BurnDrvGetFullSize(&width, &height);
 	BurnDrvGetAspect(&aspect_x, &aspect_y);
-	xsdk_log_write("game: %dx%d, shape %d:%d, flags 0x%X", (int)width, (int)height, (int)aspect_x, (int)aspect_y,
+	xsdk_log_write("game: %s, %s, %dx%d, shape %d:%d, flags 0x%X", BurnDrvGetTextA(DRV_NAME),
+		BurnDrvGetTextA(DRV_FULLNAME), (int)width, (int)height, (int)aspect_x, (int)aspect_y,
 		(unsigned)BurnDrvGetFlags());
+	if (!roms_open()) {
+		snprintf(problem, size, "%s", roms_problem());
+		return true;
+	}
 
 	BurnHighCol = color_r5g6b5;
 	nBurnBpp = 2;
@@ -181,15 +177,15 @@ static bool play()
 	nSpriteEnable = 0xFF;
 	UINT16 *pixels = (UINT16 *)calloc(width * height, sizeof(UINT16));
 	if (!pixels) {
-		xsdk_log_write("game: no memory for its image");
-		return false;
+		snprintf(problem, size, "There isn't enough memory");
+		return true;
 	}
 
 	const UINT64 start = now_us();
 	const INT32 status = start_game();
 	xsdk_log_write("game: started with status %d in %u ms, at %.2f images a second", (int)status,
 		(unsigned)((now_us() - start) / 1000), nBurnFPS / 100.0);
-	bool played = false;
+	bool has_display = true;
 	if (status == 0) {
 		input_open();
 		BurnRecalcPal();
@@ -200,34 +196,41 @@ static bool play()
 		image.aspect_y = aspect_y;
 		image.vertical = (BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL) != 0;
 		image.flipped = (BurnDrvGetFlags() & BDF_ORIENTATION_FLIPPED) != 0;
-		if (video_open(&image)) {
+		video_close();
+		has_display = video_open(&image);
+		if (has_display) {
 			// Without sound, the game still runs.
 			sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
 			run(pixels);
 			sound_close();
 			video_close();
-			played = true;
+			has_display = open_menu_display();
 		}
+	} else {
+		snprintf(problem, size, "%s", roms_problem()[0] ? roms_problem() : "The emulator couldn't start it");
 	}
 	BurnDrvExit();
 	free(pixels);
-	return played;
+	return has_display;
 }
 
 int main()
 {
 	BurnLibInit();
-	char name[64];
-	read_game_name(name, sizeof name);
-	bool played = false;
-	if (!select_game(name)) {
-		xsdk_log_write("game: the core has none called %s", name);
-	} else {
-		xsdk_log_write("game: %s, %s", name, BurnDrvGetTextA(DRV_FULLNAME));
-		if (roms_open())
-			played = play();
+	menu_open();
+	bool has_display = open_menu_display();
+	while (has_display && menu_choose()) {
+		char problem[128] = "";
+		menu_show_loading();
+		has_display = play(problem, sizeof problem);
 		roms_close();
+		if (has_display && problem[0]) {
+			xsdk_log_write("game: %s", problem);
+			menu_show_problem(problem);
+		}
 	}
+	if (has_display)
+		video_close();
 	BurnLibExit();
-	return played ? 0 : 1;
+	return has_display ? 0 : 1;
 }

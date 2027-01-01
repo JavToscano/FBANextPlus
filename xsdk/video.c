@@ -70,8 +70,9 @@ static bool make_rectangle(const VideoImage *image)
 			u = 1.0f - u;
 			v = 1.0f - v;
 		}
-		data[i][0] = across * (2.0f * right - 1.0f);
-		data[i][1] = up * (1.0f - 2.0f * down);
+		// Pixels' centres are on whole coordinates, and texels' half way: half a pixel puts one on the other.
+		data[i][0] = across * (2.0f * right - 1.0f) - 1.0f / (float)screen_width;
+		data[i][1] = up * (1.0f - 2.0f * down) + 1.0f / (float)screen_height;
 		data[i][2] = u;
 		data[i][3] = v;
 	}

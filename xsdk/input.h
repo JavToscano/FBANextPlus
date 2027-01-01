@@ -6,4 +6,20 @@ void input_open();
 // Reads the controllers into the game's inputs. False once a player presses both sticks in.
 bool input_read();
 
+enum {
+	MENU_UP = 1 << 0,
+	MENU_DOWN = 1 << 1,
+	MENU_LEFT = 1 << 2,
+	MENU_RIGHT = 1 << 3,
+	MENU_ACCEPT = 1 << 4,
+	MENU_SCAN = 1 << 5,
+	MENU_PREVIOUS = 1 << 6,
+	MENU_NEXT = 1 << 7,
+	MENU_PAGE_UP = 1 << 8,
+	MENU_PAGE_DOWN = 1 << 9,
+	MENU_LEAVE = 1 << 10,	// the last
+};
+// What any of the controllers holds down, for the menu.
+UINT32 input_menu();
+
 #endif

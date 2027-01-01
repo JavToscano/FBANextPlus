@@ -1,4 +1,9 @@
 // ROMs from .zip files, each matched by its CRC and then by its names, as FB Alpha does.
+#include <algorithm>
+#include <dirent.h>
+#include <string>
+#include <vector>
+
 #include "burnint.h"
 #include "roms.h"
 #include "unzip.h"
@@ -8,11 +13,7 @@ extern "C" {
 #include "xsdk/thread.h"
 }
 
-static const char *const folders[] = {
-	"game:\\roms\\",
-	"hdd:\\Emulators\\FBANext360\\roms\\Arcade\\",
-	"hdd:\\Emulators\\FBANext360\\roms\\",
-};
+static const char ROMS_FOLDER[] = "game:\\roms\\";
 
 enum {
 	MAX_ZIPS = 20,
@@ -37,6 +38,65 @@ static UINT32 zip_count;
 static UINT32 unread_count;
 static FoundRom found[MAX_ROMS];
 static UINT32 rom_count;
+static std::vector<std::string> folders;	// the ROMs' own, then those in it
+static std::vector<std::string> names;	// of the .zip files, in lower case and in order
+static char problem[128];
+
+static std::string lower(std::string text)
+{
+	for (size_t i = 0; i < text.size(); i++)
+		text[i] = (char)tolower((UINT8)text[i]);
+	return text;
+}
+
+static bool is_zip(const std::string &name)
+{
+	return name.size() > 4 && name.compare(name.size() - 4, 4, ".zip") == 0;
+}
+
+// Adds a folder's .zip files to the list, and the names of its other entries to others.
+static bool scan_folder(const std::string &path, std::vector<std::string> *others)
+{
+	DIR *folder = opendir(path.c_str());
+	if (!folder)
+		return false;
+	while (const struct dirent *entry = readdir(folder)) {
+		const std::string name = lower(entry->d_name);
+		if (is_zip(name))
+			names.push_back(name.substr(0, name.size() - 4));
+		else if (others && name[0] != '.')
+			others->push_back(entry->d_name);
+	}
+	closedir(folder);
+	return true;
+}
+
+UINT32 roms_scan()
+{
+	std::vector<std::string> others;
+	names.clear();
+	folders.clear();
+	if (scan_folder(ROMS_FOLDER, &others))
+		folders.push_back(ROMS_FOLDER);
+	for (size_t i = 0; i < others.size(); i++) {
+		const std::string path = ROMS_FOLDER + others[i] + "\\";
+		if (scan_folder(path, NULL))
+			folders.push_back(path);
+	}
+	std::sort(names.begin(), names.end());
+	names.erase(std::unique(names.begin(), names.end()), names.end());
+	return (UINT32)names.size();
+}
+
+bool roms_has(const char *name)
+{
+	return name && std::binary_search(names.begin(), names.end(), lower(name));
+}
+
+const char *roms_problem()
+{
+	return problem;
+}
 
 static void open_zips()
 {
@@ -45,9 +105,10 @@ static void open_zips()
 		if (!name)
 			continue;
 		bool opened = false;
-		for (UINT32 f = 0; !opened && f < sizeof folders / sizeof folders[0]; f++) {
+		// Every folder's: two systems can have a game of the same name, and match_entries tells them apart.
+		for (UINT32 f = 0; zip_count < MAX_ZIPS && f < folders.size(); f++) {
 			Zip *zip = &zips[zip_count];
-			snprintf(zip->path, sizeof zip->path, "%s%s.zip", folders[f], name);
+			snprintf(zip->path, sizeof zip->path, "%s%s.zip", folders[f].c_str(), name);
 			zip->file = unzOpen(zip->path);
 			if (!zip->file)
 				continue;
@@ -143,6 +204,7 @@ static INT32 __cdecl load_rom(UINT8 *dest, INT32 *written, INT32 i)
 		zip->file = unzOpen(zip->path);
 	}
 	unread_count++;
+	snprintf(problem, sizeof problem, "%s can't be read from the disk", name ? name : "A ROM");
 	return 1;
 }
 
@@ -154,6 +216,7 @@ UINT32 roms_unread()
 bool roms_open()
 {
 	roms_close();
+	problem[0] = '\0';
 	while (rom_count < MAX_ROMS && BurnDrvGetRomInfo(NULL, rom_count) == 0)
 		rom_count++;
 	open_zips();
@@ -163,7 +226,7 @@ bool roms_open()
 	for (UINT32 z = 0; z < zip_count; z++)
 		match_entries(&zips[z], by_crc);
 
-	bool complete = true;
+	UINT32 missing = 0;
 	for (UINT32 i = 0; i < rom_count; i++) {
 		BurnRomInfo rom;
 		memset(&rom, 0, sizeof rom);
@@ -177,11 +240,15 @@ bool roms_open()
 			xsdk_log_write("roms: %s isn't the expected dump", name ? name : "?");
 		else if (needed)
 			xsdk_log_write("roms: %s is missing", name ? name : "?");
-		if (needed && !found[i].zip)
-			complete = false;
+		if (needed && !found[i].zip && missing++ == 0)
+			snprintf(problem, sizeof problem, "%s is missing", name ? name : "A ROM");
+	}
+	if (missing > 1) {
+		const size_t length = strlen(problem);
+		snprintf(problem + length, sizeof problem - length, ", and %u more", (unsigned)(missing - 1));
 	}
 	BurnExtLoadRom = load_rom;
-	return complete;
+	return missing == 0;
 }
 
 void roms_close()

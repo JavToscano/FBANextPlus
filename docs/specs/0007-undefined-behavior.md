@@ -2,13 +2,15 @@
 
 ## Problem
 
-Two bugs don't show on the console's build today, but a new compiler or other options could bring them out.
+Three bugs don't show on the console's build today, but a new compiler or other options could bring them out.
 
 - **Colors:** 80 games, all but Demon's World of Toaplan's and Raizing's, and Act-Fancer and Trio The Punch. The ones
   looked at are right in the big-endian build, and some are wrong in the little-endian one: Batsugun on bright green,
   Battle Garegga on blue. Rally Bike is the exception: its cars differ too, which colors don't explain.
 - **Memory:** IGS PGM games, such as Knights of Valour, DoDonPachi DOJ and Ketsui. In the bench they crash as they end,
   and Ketsui and ESPGaluda as they start, since those start twice. The console's `malloc` may well hide it.
+- **Sound:** some of Seta's games, such as Guardians and Deer Hunting USA, don't sound the same twice in the bench,
+  unless it clears the memory for them.
 
 ## Cause
 
@@ -16,12 +18,17 @@ Two bugs don't show on the console's build today, but a new compiler or other op
   does `palette_update()` (`src/burn/drv/dataeast/d_actfancr.cpp:211`).
 - `pgm_run.cpp:514` calls `realloc()` on a block from `BurnMalloc()`. If it moves, the memory manager still has the old
   address, and frees it again at the end.
+- `x1010_sound_init()` doesn't clear the chip it allocates (`src/burn/snd/x1010.cpp:192`).
 
 ## What to do
 
 - Work out the five or four bits first, and then copy their top bits into the low ones.
 - Allocate the smaller block with `BurnMalloc()`, copy, and free the first with `BurnFree()`. Or leave it at its first
   size, if the memory isn't needed.
+- Clear the chip.
+
+The bench only brings out the colors if the little-endian build is made without optimizations: change `Release` to
+`Debug` for it in `xsdk/tests/in_docker.sh`.
 
 ## Done when
 

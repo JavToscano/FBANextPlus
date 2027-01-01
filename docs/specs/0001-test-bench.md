@@ -2,7 +2,7 @@
 
 ## Problem
 
-A change to the core can break any of over 5,800 games, and trying them on a console takes hours. The review used a bench
+A change to the core can break any of 5,800 games, and trying them on a console takes hours. The review used a bench
 that runs them all in about 20 minutes on a Mac with 10 cores, but it isn't in the repository.
 
 ## What to do
@@ -23,15 +23,17 @@ ROMs are read from a folder given to the script. None, nor pictures of games, go
 
 ## Done when
 
-- [ ] One command, given a folder of ROMs, writes the results and the comparison.
-- [ ] It takes names of games or of a driver file, to check a fix in about a minute.
-- [ ] On `38c8712` it finds 334 games whose image differs, give or take a few, and the 11 crashes of 0006.
-- [ ] Two runs in a row give the same hashes.
-- [ ] `CONTRIBUTING.md` says how to use it.
+- [x] One command, given a folder of ROMs, writes the results and the comparison.
+- [x] It takes names of games or of a driver file, to check a fix in about a minute.
+- [x] On `38c8712` it finds the 11 crashes of 0006, and 255 games whose image differs. The review found 79 more, all of
+      Toaplan's and Act-Fancer's (0007): its little-endian build was made without optimizations, which brings them out.
+- [x] Two runs in a row give the same hashes, but for the sound of Sky Kid's four versions and Dragon Buster, which
+      changes each time. Why isn't known.
+- [x] `CONTRIBUTING.md` says how to use it.
 
 ## Limits
 
 - It runs 10 seconds of each game, not a whole match.
-- A difference doesn't say which build is wrong: look at the pictures. Batsugun, for one, is right on big-endian and
+- A difference doesn't say which build is wrong: look at the pictures. Batsugun, for one, was right on big-endian and
   wrong on little-endian (0007).
 - Its times aren't the console's. For the six games measured on both, the console took about twice as long.

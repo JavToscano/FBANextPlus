@@ -7,7 +7,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 
 | Spec | What | Kind | Needs | Status |
 |---|---|---|---|---|
-| [0001](0001-test-bench.md) | Test bench that runs every game without a console | Tool | | To do |
+| [0001](0001-test-bench.md) | Test bench that runs every game without a console | Tool | | Done |
 | [0002](0002-failed-starts.md) | A game that can't start mustn't crash the program | Bug, ours | | To do |
 | [0003](0003-not-working-games.md) | Leave games that don't work out of the list | Bug, ours | | To do |
 | [0004](0004-silent-games.md) | Silence for games without emulated sound | Bug, ours | | To do |

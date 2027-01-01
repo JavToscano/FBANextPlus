@@ -21,8 +21,8 @@ tile numbers, positions and colors come out wrong.
 Backgrounds are mostly right, so start with the sprites. In F2 look at `UpdateTaitoF2SpriteBanks`,
 `TaitoF2UpdateSpritesActiveArea` and their buffers.
 
-`src/burn/drv/taito/taitob_BE.patch`, in the repository since FBANext, looks like an attempt at Taito B. Read it, but
-don't apply it as it is: it replaces the whole file, from an older revision.
+`src/burn/drv/taito/taitob_BE.patch`, as of commit `5e304ad`, looks like an attempt at Taito B. Read it, but don't apply
+it as it is: it replaces the whole file, from an older revision.
 
 ## What to do
 

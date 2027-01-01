@@ -32,4 +32,4 @@ Games aren't included.
 
 ---
 
-[Credits and license](CREDITS.md) · [Build it yourself](docs/BUILDING.md)
+[Credits and license](CREDITS.md) · [Contributing](CONTRIBUTING.md)

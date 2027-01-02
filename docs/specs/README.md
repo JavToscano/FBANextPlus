@@ -26,7 +26,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0016](0016-favorites.md) | Favorite games | Feature | | Done |
 | [0017](0017-search-filters.md) | Filters in the search | Feature | | Done |
 | [0018](0018-save-states.md) | Save states | Feature | 0001, 0015 | Done |
-| [0019](0019-updates.md) | Updates from GitHub releases | Feature | A published release | To do |
+| [0019](0019-updates.md) | Updates from GitHub releases | Feature | A published release | Done |
 | [0020](0020-gunforce-speed.md) | Gunforce below full speed | Performance | 0001 | Done |
 | [0021](0021-jump-by-letter.md) | Jump by letter in the list | Feature | | Done |
 | [0022](0022-states-of-other-drivers.md) | Save states for the other drivers | Bug, inherited | 0018 | To do |

@@ -10,6 +10,8 @@ Play arcade classics on your Xbox 360: Street Fighter, Metal Slug, Marvel vs. Ca
 |---|---|
 | ![Search with an on-screen keyboard](docs/screenshots/search.png) | ![Filters by system, genre, players and clones](docs/screenshots/filters.png) |
 
+![Pause screen: save and load, game options, buttons, picture, volume and cheats](docs/screenshots/pause.png)
+
 ## Install
 
 You need an Xbox 360 that runs homebrew.
@@ -20,6 +22,8 @@ You need an Xbox 360 that runs homebrew.
 4. Open it from your dashboard.
 
 Games aren't included.
+
+To update, pick **Check for updates** in the Settings Page (press Start).
 
 ## High scores
 

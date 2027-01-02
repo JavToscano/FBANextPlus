@@ -33,6 +33,9 @@ typedef struct {
 
 // Opens the GPU and a 720p display. What goes wrong is logged.
 bool video_open(const VideoImage *image);
+// For a static image given to video_show. Off a 16-byte boundary, copying a 720p one took the console 300 ms instead
+// of 4. Memory from malloc is aligned already.
+#define VIDEO_ALIGNED __attribute__((aligned(128)))
 // Shows one image. Waits for the display, which sets the game's pace.
 bool video_show(const uint16_t *pixels);
 // The time the last video_show took, without its wait for the display.

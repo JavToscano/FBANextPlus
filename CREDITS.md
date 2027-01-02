@@ -15,6 +15,12 @@ The menu is set in [Inter](https://github.com/rsms/inter), by The Inter Project 
 
 The menu's sound effects were made with Stable Audio 3, Powered by Stability AI.
 
+Updates are downloaded with [curl](https://curl.se) and [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), through their
+Xbox 360 ports by [xenosworks](https://github.com/xenosworks), and read with
+[cJSON](https://github.com/DaveGamble/cJSON). The certificates are Mozilla's, under the
+[MPL 2.0](https://www.mozilla.org/MPL/2.0/). Their licenses are in
+[third-party-licenses.txt](docs/third-party-licenses.txt).
+
 FB Alpha also uses code from MAME and other projects, listed in [its license](src/license.txt).
 
 ## FBANext's thanks

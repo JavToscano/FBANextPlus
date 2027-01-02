@@ -15,7 +15,16 @@ Please don't attach or link to games.
 
 ## Building
 
-You need Docker and a checkout of [xSDK](https://github.com/xenosworks/xsdk). The first build also makes the toolchain,
+You need Docker, a checkout of [xSDK](https://github.com/xenosworks/xsdk) and, beside it, checkouts of
+[mbedtls-xenon](https://github.com/xenosworks/mbedtls-xenon), with its submodule, and
+[curl-xenon](https://github.com/xenosworks/curl-xenon):
+
+```bash
+git clone --recurse-submodules https://github.com/xenosworks/mbedtls-xenon
+git clone https://github.com/xenosworks/curl-xenon
+```
+
+The first build also makes the toolchain,
 so it takes much longer.
 
 ```bash
@@ -25,6 +34,12 @@ XSDK_DIR=/path/to/xsdk bash xsdk/build.sh
 The result is `xsdk/build/FBANextPlus.xex`.
 
 The program is in `xsdk`, and the emulator in `src/burn` and `src/cpu`.
+
+## Releasing
+
+The program updates itself from the latest [release](https://github.com/JavToscano/FBANextPlus/releases), so each needs
+a tag matching the version in `xsdk/CMakeLists.txt`, as in `v0.4`, and `FBANextPlus.xex` among its files. Attach
+`src/license.txt` and `docs/third-party-licenses.txt` too.
 
 ## Testing
 

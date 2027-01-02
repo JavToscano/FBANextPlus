@@ -15,7 +15,7 @@
 #include "sound.h"
 #include "video.h"
 
-static UINT16 screen[SKIN_WIDTH * SKIN_HEIGHT];
+static UINT16 screen[SKIN_WIDTH * SKIN_HEIGHT] VIDEO_ALIGNED;
 static UINT16 darkened[SKIN_WIDTH * SKIN_HEIGHT];
 // What was held at the last screen shown, so that each press counts once.
 static UINT32 before;

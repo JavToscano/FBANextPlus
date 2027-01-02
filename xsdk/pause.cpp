@@ -369,10 +369,12 @@ PauseResult menu_pause(const UINT16 *pixels, const VideoImage *image)
 		}
 		choices.push_back(CHOICE_PICTURE);
 		add_row(shown, tr("Picture"));
+		// Its value next to its name, centred as the other rows are.
 		char volume[16];
-		snprintf(volume, sizeof volume, "%d%%", (int)game_options.volume);
+		snprintf(volume, sizeof volume, shown.chosen == (INT32)choices.size() ? "  < %d%% >" : "  %d%%",
+			(int)game_options.volume);
 		choices.push_back(CHOICE_VOLUME);
-		add_row(shown, tr("Volume"), volume, true);
+		add_row(shown, std::string(tr("Volume")) + volume);
 		if (!cheats_list().empty()) {
 			choices.push_back(CHOICE_CHEATS);
 			add_row(shown, tr("Cheats"));

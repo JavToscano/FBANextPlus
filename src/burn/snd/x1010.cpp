@@ -190,6 +190,7 @@ void x1010_sound_init(UINT32 base_clock, INT32 address)
 	DebugSnd_X1010Initted = 1;
 	
 	x1_010_chip = (struct x1_010_info *) malloc( sizeof(struct x1_010_info) );
+	memset(x1_010_chip, 0, sizeof(struct x1_010_info));
 	
 	x1_010_chip->base_clock = base_clock;
 	x1_010_chip->rate = x1_010_chip->base_clock / 1024;

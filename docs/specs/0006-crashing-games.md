@@ -25,7 +25,15 @@ One commit for each driver file.
 
 ## Done when
 
-- [ ] All of them run 3,600 frames in both builds, with guard pages, and end well.
-- [ ] `tigeroad`, `f1dream` and `ashnojoe` show the same images in both builds.
-- [ ] The other games of `d_aerofgt.cpp`, `d_blockout.cpp` and `d_neogeo.cpp` keep their hashes.
+- [x] All of them run 3,600 frames in both builds, with guard pages, and end well.
+- [x] `tigeroad`, `f1dream` and `ashnojoe` show the same images in both builds.
+- [x] The other games of `d_aerofgt.cpp`, `d_blockout.cpp` and `d_neogeo.cpp` keep their hashes.
 - [ ] `sonicwi` and `tigeroad` have been played on a console.
+
+## Found
+
+- `quiz18k` and `welltrisj` ran the Z80 for hundreds of millions of cycles when it was a few ahead of the 68000, past
+  the end of the sound buffer (`d_welltris.cpp`, `cpu_sync`).
+- `fcrash` ran and ended well.
+
+Checked with the test bench. Not tried on a console.

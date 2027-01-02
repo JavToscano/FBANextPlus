@@ -26,5 +26,7 @@ Do the protection chip first, then the backgrounds, then the sprites.
 
 ## Done when
 
-- [ ] The 17 show the same images in both builds. Any that don't are listed here, with the reason.
+- [x] The 17 show the same images in both builds. Any that don't are listed here, with the reason.
 - [ ] `gtmr`, `bloodwar` and `bonkadv` have been played on a console.
+
+Checked with the test bench, and with pictures of some of them. Not tried on a console.

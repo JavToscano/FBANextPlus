@@ -32,8 +32,21 @@ The bench only brings out the colors if the little-endian build is made without 
 
 ## Done when
 
-- [ ] The compiler has no `-Wuninitialized` warnings left in those two files.
-- [ ] Toaplan's and Act-Fancer's games show the same images in both builds. Any that still differ are listed here, with
+- [x] The compiler has no `-Wuninitialized` warnings left in those two files.
+- [x] Toaplan's and Act-Fancer's games show the same images in both builds. Any that still differ are listed here, with
       the reason. `rallybik` probably needs a look at its sprites' byte order.
-- [ ] The games of `d_pgm.cpp` start and end well in the bench, with guard pages.
+- [x] The games of `d_pgm.cpp` start and end well in the bench, with guard pages.
 - [ ] On a console, `batsugun` has its right colors, and `kov` and `ket` start and end.
+
+## Found
+
+- All 98 of Toaplan's and Act-Fancer's show the same images in both builds, with an unoptimized reference. The
+  big-endian images changed too, in the colors' low bits.
+- Demon's World showed nothing on big-endian: the opcodes patched in weren't swapped. Rally Bike's sprites weren't
+  swapped either.
+- With guard pages, 17 PGM games with an ARM7 also crashed as they started running: its page table wasn't cleared.
+- GCC reports no `-Wuninitialized` warnings in the two files, neither now nor before.
+- Of `d_pgm.cpp`, 52 games start and end well; 7 lack ROMs. 35 show different images in both builds, which isn't part
+  of this spec.
+
+Checked with the test bench. Not tried on a console.

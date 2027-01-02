@@ -56,6 +56,13 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 | Start | Start |
 | Press both sticks | Back to the list |
 
+| With wheels, guns and dials | |
+|---|---|
+| Left stick | Steer, aim or turn |
+| RT / LT | Accelerate / brake |
+| RT | Shoot |
+| Right stick | Turn the second dial |
+
 ---
 
 [Credits and license](CREDITS.md) · [Contributing](CONTRIBUTING.md)

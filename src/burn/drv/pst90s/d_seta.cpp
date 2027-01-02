@@ -80,7 +80,7 @@ static INT32 watchdog_enable = 0;
 static INT32 watchdog = 0;
 static INT32 flipscreen;
 
-static INT32 DrvAxis[4];
+static UINT16 DrvAxis[4];
 static UINT16 DrvAnalogInput[4];
 static UINT8 DrvJoy1[16];
 static UINT8 DrvJoy2[16];

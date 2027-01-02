@@ -97,8 +97,8 @@ struct Menu {
 
 	bool sounds;
 	// How games' images are shown.
-	bool sharp;
-	bool scanlines;
+	INT32 filter;	// a VideoFilter
+	INT32 scanlines;	// a percentage, in steps of 25
 	INT32 picture_size;	// a VideoSize	// the menu's
 	// Whether to look for a newer release as the program starts.
 	bool check_updates;

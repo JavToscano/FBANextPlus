@@ -278,14 +278,17 @@ static void buttons_screen()
 
 static void picture_screen()
 {
+	static const char *const filters[VIDEO_FILTERS] = { "Smooth", "Sharp", "AdvMAME" };
 	static const char *const sizes[VIDEO_SIZES] = { "Cabinet shape", "Stretched", "Whole pixels" };
 	Screen shown = Screen();
 	shown.title = "PICTURE";
 	shown.does = "Change";
 	for (;;) {
 		shown.rows.clear();
-		add_row(shown, tr("Image"), tr(menu.sharp ? "Sharp" : "Smooth"), true);
-		add_row(shown, tr("Scanlines"), tr(menu.scanlines ? "On" : "Off"), true);
+		add_row(shown, tr("Image"), tr(filters[menu.filter]), true);
+		char lines[8];
+		snprintf(lines, sizeof lines, "%d%%", (int)menu.scanlines);
+		add_row(shown, tr("Scanlines"), menu.scanlines ? lines : tr("Off"), true);
 		add_row(shown, tr("Size"), tr(sizes[menu.picture_size]), true);
 		const UINT32 pressed = wait_press(shown);
 		if (!pressed || (pressed & MENU_BACK)) {
@@ -297,9 +300,9 @@ static void picture_screen()
 			continue;
 		menu_sound_play(MENU_SOUND_SELECT);
 		if (shown.chosen == 0)
-			menu.sharp = !menu.sharp;
+			menu.filter = (menu.filter + VIDEO_FILTERS + by) % VIDEO_FILTERS;
 		else if (shown.chosen == 1)
-			menu.scanlines = !menu.scanlines;
+			menu.scanlines = (menu.scanlines + 125 + 25 * by) % 125;
 		else
 			menu.picture_size = (menu.picture_size + VIDEO_SIZES + by) % VIDEO_SIZES;
 		menu_save_settings();

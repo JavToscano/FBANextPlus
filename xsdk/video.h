@@ -15,6 +15,13 @@ typedef enum {
 	VIDEO_SIZES,
 } VideoSize;
 
+typedef enum {
+	VIDEO_SMOOTH,
+	VIDEO_SHARP,
+	VIDEO_ADVMAME,	// Scale2x: slopes and curves smoother, without blurring
+	VIDEO_FILTERS,
+} VideoFilter;
+
 typedef struct {
 	// The image the core draws, in R5G6B5.
 	uint32_t width;
@@ -26,8 +33,9 @@ typedef struct {
 	bool vertical;
 	bool flipped;
 	// How it's shown.
-	bool sharp;
-	bool scanlines;
+	VideoFilter filter;
+	// How strong the scanlines are, as a percentage; 0 is none.
+	uint32_t scanlines;
 	VideoSize size;
 } VideoImage;
 

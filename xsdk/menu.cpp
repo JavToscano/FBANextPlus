@@ -807,10 +807,12 @@ static void read_settings()
 	char code[8];
 	int value;
 	while (fgets(line, sizeof line, file)) {
-		int sharp, scanlines, size;
-		if (sscanf(line, "picture=%d %d %d", &sharp, &scanlines, &size) == 3 && size >= 0 && size < VIDEO_SIZES) {
-			menu.sharp = sharp != 0;
-			menu.scanlines = scanlines != 0;
+		int filter, scanlines, size;
+		if (sscanf(line, "picture=%d %d %d", &filter, &scanlines, &size) == 3 && size >= 0 && size < VIDEO_SIZES
+				&& filter >= 0 && filter < VIDEO_FILTERS) {
+			menu.filter = filter;
+			// Up to 0.4 they were on or off: 1 or 0.
+			menu.scanlines = scanlines == 1 ? 100 : scanlines >= 0 && scanlines <= 100 ? scanlines / 25 * 25 : 0;
 			menu.picture_size = size;
 		}
 		if (sscanf(line, "updates=%d", &value) == 1)
@@ -835,7 +837,7 @@ void menu_save_settings()
 	}
 	fprintf(file, "sounds=%d\n", menu.sounds ? 1 : 0);
 	fprintf(file, "updates=%d\n", menu.check_updates ? 1 : 0);
-	fprintf(file, "picture=%d %d %d\n", menu.sharp ? 1 : 0, menu.scanlines ? 1 : 0, (int)menu.picture_size);
+	fprintf(file, "picture=%d %d %d\n", (int)menu.filter, (int)menu.scanlines, (int)menu.picture_size);
 	// Only once picked, so that until then it follows the console's.
 	if (language_chosen)
 		fprintf(file, "language=%s\n", lang_code(lang_get()));
@@ -1230,7 +1232,7 @@ bool menu_ask_continue()
 
 void menu_apply_picture(VideoImage *image)
 {
-	image->sharp = menu.sharp;
+	image->filter = (VideoFilter)menu.filter;
 	image->scanlines = menu.scanlines;
 	image->size = (VideoSize)menu.picture_size;
 }

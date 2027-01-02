@@ -1,6 +1,6 @@
 # FBANextPlus for xSDK (https://github.com/xenosworks/xsdk). Build it with xsdk/build.sh.
 cmake_minimum_required(VERSION 3.25)
-project(FBANextPlus VERSION 0.4 LANGUAGES C CXX)	# the one the menu and the log show
+project(FBANextPlus VERSION 0.5 LANGUAGES C CXX)	# the one the menu and the log show
 
 # HTTPS for the updates: libcurl on Mbed TLS, before the core's flags, which aren't theirs.
 set(MBEDTLS_XENON_DIR "/mbedtls" CACHE PATH "mbedtls-xenon's checkout")
@@ -35,8 +35,8 @@ add_library(fba_video STATIC video.c sound.c menu_sound.c "${SOUNDS_HEADER}")
 target_include_directories(fba_video PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 set_target_properties(fba_video PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_options(fba_video PRIVATE -Wall -Wextra)
-# Writes fba_video_shaders.h, with game_vert and game_frag.
-xsdk_add_shaders(fba_video game.vert game.frag)
+# Writes fba_video_shaders.h, with game_vert, game_frag and scale2x_frag.
+xsdk_add_shaders(fba_video game.vert game.frag scale2x.frag)
 
 # The menu's fonts and logo, as skin.cpp draws them.
 set(SKIN_FILE "${CMAKE_CURRENT_BINARY_DIR}/skin.bin")

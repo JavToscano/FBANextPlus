@@ -1792,15 +1792,22 @@ static void HbarrelI8751Write(UINT16 Data)
 
 // Video write functions
 
+// Applies a masked write to a word of the chip's memory, which is kept as the 68000 sees it.
+static UINT16 deco_bac06_write(UINT16 *Word, UINT16 Data, UINT16 Mask)
+{
+	UINT16 Value = (BURN_ENDIAN_SWAP_INT16(*Word) & Mask) + Data;
+	*Word = BURN_ENDIAN_SWAP_INT16(Value);
+	return Value;
+}
+
 static void deco_bac06_pf_control_0_w(INT32 Layer, UINT16 *Control0, INT32 Offset, UINT16 Data, UINT16 Mask)
 {
 	Offset &= 0x03;
 	
-	Control0[Offset] &= Mask;
-	Control0[Offset] += Data;
+	UINT16 Value = deco_bac06_write(Control0 + Offset, Data, Mask);
 
 	if (Offset == 2) {
-		DrvTileRamBank[Layer] = Control0[Offset] & 0x01;
+		DrvTileRamBank[Layer] = Value & 0x01;
 	}
 }
 
@@ -1808,23 +1815,21 @@ static void deco_bac06_pf_control_1_w(UINT16 *Control1, INT32 Offset, UINT16 Dat
 {
 	Offset &= 0x07;
 	
-	Control1[Offset] &= Mask;
-	Control1[Offset] += Data;
+	deco_bac06_write(Control1 + Offset, Data, Mask);
 }
 
 static UINT16 deco_bac06_pf_data_r(INT32 Layer, UINT16 *RAM, INT32 Offset, UINT16 Mask)
 {
 	if (DrvTileRamBank[Layer] & 0x01) Offset += 0x1000;
 
-	return RAM[Offset] & Mask;
+	return BURN_ENDIAN_SWAP_INT16(RAM[Offset]) & Mask;
 }
 
 static void deco_bac06_pf_data_w(INT32 Layer, UINT16 *RAM, INT32 Offset, UINT16 Data, UINT16 Mask)
 {
 	if (DrvTileRamBank[Layer] & 0x01) Offset += 0x1000;
 	
-	RAM[Offset] &= Mask;
-	RAM[Offset] += Data;
+	deco_bac06_write(RAM + Offset, Data, Mask);
 }
 
 // Normal hardware cpu memory handlers
@@ -3353,7 +3358,7 @@ static INT32 HbarrelInit()
 	Dec0Game = DEC0_GAME_HBARREL;
 	
 	UINT16 *Rom = (UINT16 *)Drv68KRom;
-	Rom[0xb68 >> 1] = 0x8008;
+	Rom[0xb68 >> 1] = BURN_ENDIAN_SWAP_INT16(0x8008);
 
 	BaddudesDoReset();
 

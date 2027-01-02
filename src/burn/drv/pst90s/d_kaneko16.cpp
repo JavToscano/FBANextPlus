@@ -1531,16 +1531,24 @@ static UINT16 ToyboxMCUStatusRead()
 	return 0;
 }
 
-#define MCU_RESPONSE(d) memcpy(&MCURam[MCUOffset], d, sizeof(d))
+// Copies the protection chip's words into the 68000's memory, or its EEPROM.
+static void CopyWords(UINT16 *dest, const UINT16 *source, INT32 bytes)
+{
+	for (INT32 i = 0; i < bytes / 2; i++) {
+		dest[i] = BURN_ENDIAN_SWAP_INT16(source[i]);
+	}
+}
+
+#define MCU_RESPONSE(d) CopyWords(&MCURam[MCUOffset], d, sizeof(d))
 
 static void BloodwarMCURun()
 {
 	UINT16 *MCURam = (UINT16*)Kaneko16MCURam;
 	UINT16 *NVRam = (UINT16*)Kaneko16NVRam;
 
-	UINT16 MCUCommand = MCURam[0x10/2];
-	UINT16 MCUOffset = MCURam[0x12/2] >> 1;
-	UINT16 MCUData = MCURam[0x14/2];
+	UINT16 MCUCommand = BURN_ENDIAN_SWAP_INT16(MCURam[0x10/2]);
+	UINT16 MCUOffset = BURN_ENDIAN_SWAP_INT16(MCURam[0x12/2]) >> 1;
+	UINT16 MCUData = BURN_ENDIAN_SWAP_INT16(MCURam[0x14/2]);
 	
 	switch (MCUCommand >> 8) {
 		case 0x02: {
@@ -1549,7 +1557,7 @@ static void BloodwarMCURun()
 		}
 		
 		case 0x03: {
-			MCURam[MCUOffset + 0] = 0xff00 - (Kaneko16Dip[0] << 8);
+			MCURam[MCUOffset + 0] = BURN_ENDIAN_SWAP_INT16(0xff00 - (Kaneko16Dip[0] << 8));
 			return;
 		}
 		
@@ -1623,9 +1631,9 @@ static void BonkadvMCURun()
 	UINT16 *MCURam = (UINT16*)Kaneko16MCURam;
 	UINT16 *NVRam = (UINT16*)Kaneko16NVRam;
 
-	UINT16 MCUCommand = MCURam[0x10/2];
-	UINT16 MCUOffset = MCURam[0x12/2] >> 1;
-	UINT16 MCUData = MCURam[0x14/2];
+	UINT16 MCUCommand = BURN_ENDIAN_SWAP_INT16(MCURam[0x10/2]);
+	UINT16 MCUOffset = BURN_ENDIAN_SWAP_INT16(MCURam[0x12/2]) >> 1;
+	UINT16 MCUData = BURN_ENDIAN_SWAP_INT16(MCURam[0x14/2]);
 	
 	switch (MCUCommand >> 8) {
 		case 0x02: {
@@ -1634,7 +1642,7 @@ static void BonkadvMCURun()
 		}
 		
 		case 0x03: {
-			MCURam[MCUOffset + 0] = 0xff00 - (Kaneko16Dip[0] << 8);
+			MCURam[MCUOffset + 0] = BURN_ENDIAN_SWAP_INT16(0xff00 - (Kaneko16Dip[0] << 8));
 			return;
 		}
 		
@@ -1688,7 +1696,7 @@ static void BonkadvMCURun()
 		
 		case 0x43: {
 			// Reset defaults
-			memcpy(NVRam, bonkadv_mcu_43, sizeof(bonkadv_mcu_43));
+			CopyWords(NVRam, bonkadv_mcu_43, sizeof(bonkadv_mcu_43));
 			return;
 		}
 	}	
@@ -1701,8 +1709,8 @@ static void GtmrMCURun()
 	UINT16 *MCURam = (UINT16*)Kaneko16MCURam;
 	UINT16 *NVRam = (UINT16*)Kaneko16NVRam;
 
-	UINT16 MCUCommand = MCURam[0x10/2];
-	UINT16 MCUOffset = MCURam[0x12/2] >> 1;
+	UINT16 MCUCommand = BURN_ENDIAN_SWAP_INT16(MCURam[0x10/2]);
+	UINT16 MCUOffset = BURN_ENDIAN_SWAP_INT16(MCURam[0x12/2]) >> 1;
 	
 	switch (MCUCommand >> 8) {
 		case 0x02: {
@@ -1711,20 +1719,20 @@ static void GtmrMCURun()
 		}
 		
 		case 0x03: {
-			MCURam[MCUOffset + 0] = 0xff00 - (Kaneko16Dip[0] << 8);
+			MCURam[MCUOffset + 0] = BURN_ENDIAN_SWAP_INT16(0xff00 - (Kaneko16Dip[0] << 8));
 			return;
 		}
 		
 		case 0x04: {
 			/* MCU writes the string "MM0525-TOYBOX199" to shared ram */
-			MCURam[MCUOffset + 0] = 0x4d4d;
-			MCURam[MCUOffset + 1] = 0x3035;
-			MCURam[MCUOffset + 2] = 0x3235;
-			MCURam[MCUOffset + 3] = 0x2d54;
-			MCURam[MCUOffset + 4] = 0x4f59;
-			MCURam[MCUOffset + 5] = 0x424f;
-			MCURam[MCUOffset + 6] = 0x5831;
-			MCURam[MCUOffset + 7] = 0x3939;
+			MCURam[MCUOffset + 0] = BURN_ENDIAN_SWAP_INT16(0x4d4d);
+			MCURam[MCUOffset + 1] = BURN_ENDIAN_SWAP_INT16(0x3035);
+			MCURam[MCUOffset + 2] = BURN_ENDIAN_SWAP_INT16(0x3235);
+			MCURam[MCUOffset + 3] = BURN_ENDIAN_SWAP_INT16(0x2d54);
+			MCURam[MCUOffset + 4] = BURN_ENDIAN_SWAP_INT16(0x4f59);
+			MCURam[MCUOffset + 5] = BURN_ENDIAN_SWAP_INT16(0x424f);
+			MCURam[MCUOffset + 6] = BURN_ENDIAN_SWAP_INT16(0x5831);
+			MCURam[MCUOffset + 7] = BURN_ENDIAN_SWAP_INT16(0x3939);
 			return;
 		}
 		
@@ -1740,8 +1748,8 @@ static void GtmrevoMCURun()
 	UINT16 *MCURam = (UINT16*)Kaneko16MCURam;
 	UINT16 *NVRam = (UINT16*)Kaneko16NVRam;
 
-	UINT16 MCUCommand = MCURam[0x10/2];
-	UINT16 MCUOffset = MCURam[0x12/2] >> 1;
+	UINT16 MCUCommand = BURN_ENDIAN_SWAP_INT16(MCURam[0x10/2]);
+	UINT16 MCUOffset = BURN_ENDIAN_SWAP_INT16(MCURam[0x12/2]) >> 1;
 	
 	switch (MCUCommand >> 8) {
 		case 0x02: {
@@ -1750,20 +1758,20 @@ static void GtmrevoMCURun()
 		}
 		
 		case 0x03: {
-			MCURam[MCUOffset + 0] = 0xff00 - (Kaneko16Dip[0] << 8);
+			MCURam[MCUOffset + 0] = BURN_ENDIAN_SWAP_INT16(0xff00 - (Kaneko16Dip[0] << 8));
 			return;
 		}
 		
 		case 0x04: {
 			/* MCU writes the string "USMM0713-TB1994 " to shared ram */
-			MCURam[MCUOffset + 0] = 0x5553;
-			MCURam[MCUOffset + 1] = 0x4d4d;
-			MCURam[MCUOffset + 2] = 0x3037;
-			MCURam[MCUOffset + 3] = 0x3133;
-			MCURam[MCUOffset + 4] = 0x2d54;
-			MCURam[MCUOffset + 5] = 0x4231;
-			MCURam[MCUOffset + 6] = 0x3939;
-			MCURam[MCUOffset + 7] = 0x3420;
+			MCURam[MCUOffset + 0] = BURN_ENDIAN_SWAP_INT16(0x5553);
+			MCURam[MCUOffset + 1] = BURN_ENDIAN_SWAP_INT16(0x4d4d);
+			MCURam[MCUOffset + 2] = BURN_ENDIAN_SWAP_INT16(0x3037);
+			MCURam[MCUOffset + 3] = BURN_ENDIAN_SWAP_INT16(0x3133);
+			MCURam[MCUOffset + 4] = BURN_ENDIAN_SWAP_INT16(0x2d54);
+			MCURam[MCUOffset + 5] = BURN_ENDIAN_SWAP_INT16(0x4231);
+			MCURam[MCUOffset + 6] = BURN_ENDIAN_SWAP_INT16(0x3939);
+			MCURam[MCUOffset + 7] = BURN_ENDIAN_SWAP_INT16(0x3420);
 			return;
 		}
 		
@@ -2318,7 +2326,7 @@ void __fastcall ExplbrkrWriteWord(UINT32 a, UINT16 d)
 		}
 		
 		case 0x900000: {
-			Kaneko16SpriteRegs[0] = d;
+			Kaneko16SpriteRegs[0] = BURN_ENDIAN_SWAP_INT16(d);
 			if (d & 0xff) {
 				Kaneko16SpriteFlipX = d & 2;
 				Kaneko16SpriteFlipY = d & 1;
@@ -2436,7 +2444,7 @@ void __fastcall GtmrWriteByte(UINT32 a, UINT8 d)
 		case 0x60001a:
 		case 0x60001c:
 		case 0x60001e: {
-			Kaneko16Layer0Regs[(a - 0x600000) >> 1] = d;
+			Kaneko16Layer0Regs[(a - 0x600000) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			return;
 		}
 		
@@ -2458,7 +2466,7 @@ void __fastcall GtmrWriteByte(UINT32 a, UINT8 d)
 		case 0x68001a:
 		case 0x68001c:
 		case 0x68001e: {
-			Kaneko16Layer1Regs[(a - 0x680000) >> 1] = d;
+			Kaneko16Layer1Regs[(a - 0x680000) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			return;
 		}
 		
@@ -2479,7 +2487,7 @@ void __fastcall GtmrWriteByte(UINT32 a, UINT8 d)
 		case 0x70001c:
 		case 0x70001e: {
 			UINT32 offset = (a - 0x700000) >> 1;
-			Kaneko16SpriteRegs[offset] = d;
+			Kaneko16SpriteRegs[offset] = BURN_ENDIAN_SWAP_INT16(d);
 			if (offset == 0 && (d & 0xff)) {
 				Kaneko16SpriteFlipX = d & 2;
 				Kaneko16SpriteFlipY = d & 1;
@@ -2611,7 +2619,7 @@ void __fastcall GtmrWriteWord(UINT32 a, UINT16 d)
 		}
 		
 		case 0x700000: {
-			Kaneko16SpriteRegs[0] = d;
+			Kaneko16SpriteRegs[0] = BURN_ENDIAN_SWAP_INT16(d);
 			if (d & 0xff) {
 				Kaneko16SpriteFlipX = d & 2;
 				Kaneko16SpriteFlipY = d & 1;
@@ -3717,10 +3725,10 @@ static INT32 Kaneko16ParseSpriteType0(INT32 i, struct tempsprite *s)
 	
 	if (Offset >= (Kaneko16SpriteRamSize >> 1)) return -1;
 	
-	Attr = SpriteRam[Offset + 0];
-	s->code = SpriteRam[Offset + 1];
-	s->x = SpriteRam[Offset + 2];
-	s->y = SpriteRam[Offset + 3];
+	Attr = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 0]);
+	s->code = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 1]);
+	s->x = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 2]);
+	s->y = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 3]);
 	
 	s->color = (Attr & 0xfc) >> 2;
 	s->priority = (Attr & 0x300) >> 8;
@@ -3728,10 +3736,10 @@ static INT32 Kaneko16ParseSpriteType0(INT32 i, struct tempsprite *s)
 	s->flipx = Attr & 0x002;
 	
 	xOffs = (Attr & 0x1800) >> 11;
-	s->yoffs = Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 1];
-	s->xoffs = Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 0];
+	s->yoffs = BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 1]);
+	s->xoffs = BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 0]);
 	
-	s->yoffs -= Kaneko16SpriteRegs[0x01];
+	s->yoffs -= BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x01]);
 	
 	return ((Attr & 0x2000) ? USE_LATCHED_XY : 0) | ((Attr & 0x4000) ? USE_LATCHED_COLOUR: 0) | ((Attr & 0x8000) ? USE_LATCHED_CODE : 0);
 }
@@ -3745,10 +3753,10 @@ static INT32 Kaneko16ParseSpriteType1(INT32 i, struct tempsprite *s)
 	
 	if (Offset >= (Kaneko16SpriteRamSize >> 1)) return -1;
 	
-	Attr = SpriteRam[Offset + 0];
-	s->code = SpriteRam[Offset + 1];
-	s->x = SpriteRam[Offset + 2];
-	s->y = SpriteRam[Offset + 3];
+	Attr = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 0]);
+	s->code = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 1]);
+	s->x = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 2]);
+	s->y = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 3]);
 	
 	s->color = Attr & 0x3f;
 	s->priority = (Attr & 0xc0) >> 6;
@@ -3757,10 +3765,10 @@ static INT32 Kaneko16ParseSpriteType1(INT32 i, struct tempsprite *s)
 	s->code += (s->y & 1) << 16;
 	
 	xOffs = (Attr & 0x1800) >> 11;
-	s->yoffs = Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 1];
-	s->xoffs = Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 0];
+	s->yoffs = BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 1]);
+	s->xoffs = BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 0]);
 	
-	s->yoffs -= Kaneko16SpriteRegs[0x01];
+	s->yoffs -= BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x01]);
 	
 	return ((Attr & 0x2000) ? USE_LATCHED_XY : 0) | ((Attr & 0x4000) ? USE_LATCHED_COLOUR: 0) | ((Attr & 0x8000) ? USE_LATCHED_CODE : 0);
 }
@@ -3774,10 +3782,10 @@ static INT32 Kaneko16ParseSpriteType2(INT32 i, struct tempsprite *s)
 	
 	if (Offset >= (Kaneko16SpriteRamSize >> 1)) return -1;
 	
-	Attr = SpriteRam[Offset + 0];
-	s->code = SpriteRam[Offset + 1];
-	s->x = SpriteRam[Offset + 2];
-	s->y = SpriteRam[Offset + 3];
+	Attr = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 0]);
+	s->code = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 1]);
+	s->x = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 2]);
+	s->y = BURN_ENDIAN_SWAP_INT16(SpriteRam[Offset + 3]);
 	
 	s->color = (Attr & 0xfc) >> 2;
 	s->priority = (Attr & 0x300) >> 8;
@@ -3785,10 +3793,10 @@ static INT32 Kaneko16ParseSpriteType2(INT32 i, struct tempsprite *s)
 	s->flipx = Attr & 0x002;
 	
 	xOffs = (Attr & 0x1800) >> 11;
-	s->yoffs = Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 1];
-	s->xoffs = Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 0];
+	s->yoffs = BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 1]);
+	s->xoffs = BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x08 + (xOffs * 2) + 0]);
 	
-	s->yoffs -= Kaneko16SpriteRegs[0x01];
+	s->yoffs -= BURN_ENDIAN_SWAP_INT16(Kaneko16SpriteRegs[0x01]);
 	
 	return ((Attr & 0x2000) ? USE_LATCHED_XY : 0) | ((Attr & 0x4000) ? USE_LATCHED_COLOUR: 0) | ((Attr & 0x8000) ? USE_LATCHED_CODE : 0);
 }
@@ -4043,15 +4051,15 @@ static void Kaneko16QueueTilesLayer(INT32 Layer)
 		}
 	}
 	
-	xScroll = LAYERREGS[xScrollReg];
+	xScroll = BURN_ENDIAN_SWAP_INT16(LAYERREGS[xScrollReg]);
 	xOffs = Kaneko16TilesXOffset + xOffs;
-	yScroll = ((LAYERREGS[yScrollReg] >> 6) & 0x1ff) - Kaneko16TilesYOffset;
+	yScroll = ((BURN_ENDIAN_SWAP_INT16(LAYERREGS[yScrollReg]) >> 6) & 0x1ff) - Kaneko16TilesYOffset;
 	
 	mx = my = -1;
 	for (y = 0; y < 512; y++) {
 		if (!(y % 16)) my++;
 		
-		LineScroll = VSCROLLRAM[y];
+		LineScroll = BURN_ENDIAN_SWAP_INT16(VSCROLLRAM[y]);
 		py = y - yScroll;
 		
 		if (py < -30) py += 512;
@@ -4068,9 +4076,9 @@ static void Kaneko16QueueTilesLayer(INT32 Layer)
 			
 			TileIndex = ((my * 32) + mx) * 2;
 			
-			Code = VRAM[TileIndex + 1];
+			Code = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 1]);
 			if (Code >= numTiles) continue;
-			Attr = VRAM[TileIndex + 0];
+			Attr = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 0]);
 			Priority = (Attr >> 8) & 7;
 			Colour = (Attr >> 2) & 0x3f;
 			Flip = Attr & 3;			
@@ -4158,11 +4166,11 @@ static void Kaneko16RenderTileLayer(INT32 Layer, INT32 PriorityDraw, INT32 xScro
 
 	for (my = 0; my < 32; my++) {
 		for (mx = 0; mx < 32; mx++) {
-			Code = VRAM[TileIndex + 1];
+			Code = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 1]);
 						
 			if (Code >= numTiles) continue;
 			
-			Attr = VRAM[TileIndex + 0];
+			Attr = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 0]);
 			Colour = (Attr >> 2) & 0x3f;
 			Flip = Attr & 3;
 			Priority = (Attr >> 8) & 7;
@@ -4172,7 +4180,7 @@ static void Kaneko16RenderTileLayer(INT32 Layer, INT32 PriorityDraw, INT32 xScro
 				y = 16 * my;
 			
 				x -= (xScroll >> 6) & 0x1ff;
-				y -= (LAYERREGS[yScrollReg] >> 6) & 0x1ff;
+				y -= (BURN_ENDIAN_SWAP_INT16(LAYERREGS[yScrollReg]) >> 6) & 0x1ff;
 			
 				if (x < -7) x += 512;
 				if (y < -30) y += 512;
@@ -4249,7 +4257,7 @@ INT32 Kaneko16CalcPalette(INT32 num)
 	UINT32* pd;
 
 	for (i = 0, ps = (UINT16*)Kaneko16PaletteRam, pd = Kaneko16Palette; i < num; i++, ps++, pd++) {
-		*pd = CalcCol(*ps);
+		*pd = CalcCol(BURN_ENDIAN_SWAP_INT16(*ps));
 	}
 
 	return 0;
@@ -4264,9 +4272,9 @@ Graphics Rendering
 	if (Layer##_N_##Enabled) { \
 		INT32 vScrollFast = 1; \
 		UINT16 *VSCROLLRAM = (UINT16*)Kaneko16VScrl##_N_##Ram; \
-		INT32 LineScroll = VSCROLLRAM[0]; \
+		INT32 LineScroll = BURN_ENDIAN_SWAP_INT16(VSCROLLRAM[0]); \
 		for (i = 0; i < 0x200; i++) { \
-			if (VSCROLLRAM[i] != LineScroll) { \
+			if (BURN_ENDIAN_SWAP_INT16(VSCROLLRAM[i]) != LineScroll) { \
 				vScrollFast = 0; \
 				break; \
 			} \
@@ -4290,11 +4298,11 @@ static void BerlwallFrameRender()
 	INT32 vScroll0Enabled = 0;
 	INT32 vScroll1Enabled = 0;
 	
-	INT32 xScroll0 = Kaneko16Layer0Regs[2];
-	INT32 xScroll1 = Kaneko16Layer0Regs[0];
+	INT32 xScroll0 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[2]);
+	INT32 xScroll1 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[0]);
 
-	if (~Kaneko16Layer0Regs[4] & 0x1000) Layer0Enabled = 1;
-	if (~Kaneko16Layer0Regs[4] & 0x0010) Layer1Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x1000) Layer0Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x0010) Layer1Enabled = 1;
 	
 	BurnTransferClear();
 	Kaneko16CalcPalette(0x0800);
@@ -4310,11 +4318,11 @@ static void BerlwallFrameRender()
 		Kaneko16RecalcBg15Palette = 0;
 	}
 	
-	if (Kaneko16Layer0Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(0)
 	}
 	
-	if (Kaneko16Layer0Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(1)
 	}
 	
@@ -4342,20 +4350,20 @@ static void BlazeonFrameRender()
 	INT32 vScroll0Enabled = 0;
 	INT32 vScroll1Enabled = 0;
 	
-	INT32 xScroll0 = Kaneko16Layer0Regs[2];
-	INT32 xScroll1 = Kaneko16Layer0Regs[0];
+	INT32 xScroll0 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[2]);
+	INT32 xScroll1 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[0]);
 
-	if (~Kaneko16Layer0Regs[4] & 0x1000) Layer0Enabled = 1;
-	if (~Kaneko16Layer0Regs[4] & 0x0010) Layer1Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x1000) Layer0Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x0010) Layer1Enabled = 1;
 	
 	BurnTransferClear();
 	Kaneko16CalcPalette(0x0800);
 	
-	if (Kaneko16Layer0Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(0)
 	}
 	
-	if (Kaneko16Layer0Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(1)
 	}
 	
@@ -4385,34 +4393,34 @@ static void BloodwarFrameRender()
 	INT32 vScroll2Enabled = 0;
 	INT32 vScroll3Enabled = 0;
 	
-	INT32 xScroll0 = Kaneko16Layer0Regs[2];
-	INT32 xScroll1 = Kaneko16Layer0Regs[0];
-	INT32 xScroll2 = Kaneko16Layer1Regs[2];
-	INT32 xScroll3 = Kaneko16Layer1Regs[0];
+	INT32 xScroll0 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[2]);
+	INT32 xScroll1 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[0]);
+	INT32 xScroll2 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[2]);
+	INT32 xScroll3 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[0]);
 	
-	if (~Kaneko16Layer0Regs[4] & 0x1000) Layer0Enabled = 1;
-	if (~Kaneko16Layer0Regs[4] & 0x0010) Layer1Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x1000) Layer2Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x0010) Layer3Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x1000) Layer0Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x0010) Layer1Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x1000) Layer2Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x0010) Layer3Enabled = 1;
 	
 	BurnTransferClear();
 	Kaneko16CalcPalette(0x10000);
 	
 	if (!Kaneko16DisplayEnable) return;
 	
-	if (Kaneko16Layer0Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(0)
 	}
 	
-	if (Kaneko16Layer0Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(1)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(2)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(3)
 	}
 	
@@ -4444,32 +4452,32 @@ static void ExplbrkrFrameRender()
 	INT32 vScroll2Enabled = 0;
 	INT32 vScroll3Enabled = 0;
 	
-	INT32 xScroll0 = Kaneko16Layer0Regs[2];
-	INT32 xScroll1 = Kaneko16Layer0Regs[0];
-	INT32 xScroll2 = Kaneko16Layer1Regs[2];
-	INT32 xScroll3 = Kaneko16Layer1Regs[0];
+	INT32 xScroll0 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[2]);
+	INT32 xScroll1 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[0]);
+	INT32 xScroll2 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[2]);
+	INT32 xScroll3 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[0]);
 	
-	if (~Kaneko16Layer0Regs[4] & 0x1000) Layer0Enabled = 1;
-	if (~Kaneko16Layer0Regs[4] & 0x0010) Layer1Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x1000) Layer2Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x0010) Layer3Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x1000) Layer0Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x0010) Layer1Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x1000) Layer2Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x0010) Layer3Enabled = 1;
 	
 	BurnTransferClear();
 	Kaneko16CalcPalette(0x1000);
 	
-	if (Kaneko16Layer0Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(0)
 	}
 	
-	if (Kaneko16Layer0Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(1)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(2)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(3)
 	}
 	
@@ -4501,34 +4509,34 @@ static void GtmrFrameRender()
 	INT32 vScroll2Enabled = 0;
 	INT32 vScroll3Enabled = 0;
 	
-	INT32 xScroll0 = Kaneko16Layer0Regs[2];
-	INT32 xScroll1 = Kaneko16Layer0Regs[0];
-	INT32 xScroll2 = Kaneko16Layer1Regs[2];
-	INT32 xScroll3 = Kaneko16Layer1Regs[0];
+	INT32 xScroll0 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[2]);
+	INT32 xScroll1 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[0]);
+	INT32 xScroll2 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[2]);
+	INT32 xScroll3 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[0]);
 	
-	if (~Kaneko16Layer0Regs[4] & 0x1000) Layer0Enabled = 1;
-	if (~Kaneko16Layer0Regs[4] & 0x0010) Layer1Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x1000) Layer2Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x0010) Layer3Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x1000) Layer0Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x0010) Layer1Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x1000) Layer2Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x0010) Layer3Enabled = 1;
 	
 	BurnTransferClear();
 	Kaneko16CalcPalette(0x10000);
 	
 	if (!Kaneko16DisplayEnable) return;
 	
-	if (Kaneko16Layer0Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(0)
 	}
 	
-	if (Kaneko16Layer0Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(1)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(2)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(3)
 	}
 	
@@ -4560,32 +4568,32 @@ static void MgcrystlFrameRender()
 	INT32 vScroll2Enabled = 0;
 	INT32 vScroll3Enabled = 0;
 	
-	INT32 xScroll0 = Kaneko16Layer0Regs[2];
-	INT32 xScroll1 = Kaneko16Layer0Regs[0];
-	INT32 xScroll2 = Kaneko16Layer1Regs[2];
-	INT32 xScroll3 = Kaneko16Layer1Regs[0];
+	INT32 xScroll0 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[2]);
+	INT32 xScroll1 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[0]);
+	INT32 xScroll2 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[2]);
+	INT32 xScroll3 = BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[0]);
 	
-	if (~Kaneko16Layer0Regs[4] & 0x1000) Layer0Enabled = 1;
-	if (~Kaneko16Layer0Regs[4] & 0x0010) Layer1Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x1000) Layer2Enabled = 1;
-	if (~Kaneko16Layer1Regs[4] & 0x0010) Layer3Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x1000) Layer0Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x0010) Layer1Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x1000) Layer2Enabled = 1;
+	if (~BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x0010) Layer3Enabled = 1;
 	
 	BurnTransferClear();
 	Kaneko16CalcPalette(0x1000);
 	
-	if (Kaneko16Layer0Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(0)
 	}
 	
-	if (Kaneko16Layer0Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer0Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(1)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x800) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x800) {
 		HANDLE_VSCROLL(2)
 	}
 	
-	if (Kaneko16Layer1Regs[4] & 0x008) {
+	if (BURN_ENDIAN_SWAP_INT16(Kaneko16Layer1Regs[4]) & 0x008) {
 		HANDLE_VSCROLL(3)
 	}
 	

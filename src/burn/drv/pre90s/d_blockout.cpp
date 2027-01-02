@@ -198,7 +198,7 @@ static void update_pixels(INT32 offset)
 {
 	INT32 x = (offset & 0xff);
 	INT32 y = (offset >> 8) & 0xff;
-	if (x >= 320 || y < 8 || y > 247) return;
+	if (x >= 160 || y < 8 || y > 247) return;
 
 	UINT16 *src = (UINT16*)DrvVidRAM0 + ((y << 8) | x);
 	UINT16 *dst = DrvTmpBmp + (y-8) * 320 + x * 2;

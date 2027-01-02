@@ -4,6 +4,7 @@
 #include <time.h>
 
 #include "burnint.h"
+#include "cheats.h"
 #include "game_options.h"
 #include "hiscore.h"
 #include "input.h"
@@ -231,6 +232,7 @@ static bool play(char *problem, size_t size, bool restarted, bool *restart)
 		(unsigned)((now_us() - start) / 1000), nBurnFPS / 100.0);
 	bool has_display = true;
 	if (status == STARTED) {
+		cheats_load();
 		menu_played();
 		time_t saved;
 		const bool go_on = !restarted && state_offered() && state_slot(STATE_AUTO, &saved) == SLOT_USED && menu_ask_continue();

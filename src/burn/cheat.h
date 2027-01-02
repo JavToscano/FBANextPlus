@@ -29,6 +29,8 @@ struct CheatInfo {
 
 extern CheatInfo* pCheatInfo;
 
+// The CPUs the driver has that cheats can write to.
+INT32 CheatCpuCount();
 INT32 CheatUpdate();
 INT32 CheatEnable(INT32 nCheat, INT32 nOption);
 INT32 CheatApply();

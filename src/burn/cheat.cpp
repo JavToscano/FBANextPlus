@@ -31,6 +31,11 @@ void CpuCheatRegister(INT32 nCPU, cpu_core_config *config)
 	cheat_core_init_pointer++;
 }
 
+INT32 CheatCpuCount()
+{
+	return cheat_core_init_pointer;
+}
+
 INT32 CheatUpdate()
 {
 	bCheatsEnabled = false;
@@ -85,9 +90,9 @@ INT32 CheatEnable(INT32 nCheat, INT32 nOption)
 					return 0;
 				}
 
-				// Deactivate old option (if any)
-				pAddressInfo = pCurrentCheat->pOption[nOption]->AddressInfo;
-				while (pAddressInfo->nAddress) {
+				// Deactivate old option (if any): what it wrote over was only read once it was on
+				pAddressInfo = pCurrentCheat->pOption[pCurrentCheat->nCurrent]->AddressInfo;
+				while (pCurrentCheat->nStatus > 1 && pAddressInfo->nAddress) {
 
 					if (pAddressInfo->nCPU != nOpenCPU) {
 

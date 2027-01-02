@@ -4,6 +4,7 @@
 #include <time.h>
 
 #include "burnint.h"
+#include "cheats.h"
 #include "game_options.h"
 #include "input.h"
 #include "lang.h"
@@ -305,6 +306,29 @@ static void picture_screen()
 	}
 }
 
+static void cheats_screen()
+{
+	Screen shown = Screen();
+	shown.title = "CHEATS";
+	shown.does = "Change";
+	for (;;) {
+		const std::vector<CheatLine> cheats = cheats_list();
+		shown.rows.clear();
+		for (size_t i = 0; i < cheats.size(); i++)
+			add_row(shown, cheats[i].name, cheats[i].option, true);
+		const UINT32 pressed = wait_press(shown);
+		if (!pressed || (pressed & MENU_BACK)) {
+			menu_sound_play(MENU_SOUND_BACK);
+			return;
+		}
+		const INT32 by = step_of(pressed);
+		if (move(shown, pressed) || !by)
+			continue;
+		menu_sound_play(MENU_SOUND_SELECT);
+		cheats_step(shown.chosen, by);
+	}
+}
+
 enum Choice {
 	CHOICE_RESUME,
 	CHOICE_SAVE,
@@ -313,6 +337,7 @@ enum Choice {
 	CHOICE_BUTTONS,
 	CHOICE_PICTURE,
 	CHOICE_VOLUME,
+	CHOICE_CHEATS,
 	CHOICE_QUIT,
 };
 
@@ -348,6 +373,10 @@ PauseResult menu_pause(const UINT16 *pixels, const VideoImage *image)
 		snprintf(volume, sizeof volume, "%d%%", (int)game_options.volume);
 		choices.push_back(CHOICE_VOLUME);
 		add_row(shown, tr("Volume"), volume, true);
+		if (!cheats_list().empty()) {
+			choices.push_back(CHOICE_CHEATS);
+			add_row(shown, tr("Cheats"));
+		}
 		choices.push_back(CHOICE_QUIT);
 		add_row(shown, tr("Quit to the list"));
 
@@ -391,6 +420,7 @@ PauseResult menu_pause(const UINT16 *pixels, const VideoImage *image)
 			case CHOICE_BUTTONS: buttons_screen(); break;
 			case CHOICE_PICTURE: picture_screen(); break;
 			case CHOICE_VOLUME: break;
+			case CHOICE_CHEATS: cheats_screen(); break;
 		}
 		if (no_display)
 			return PAUSE_QUIT;

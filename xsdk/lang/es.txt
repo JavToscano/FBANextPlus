@@ -191,3 +191,5 @@
 "Stretched" = "Estirada"
 "Whole pixels" = "Pixeles enteros"
 "Volume" = "Volumen"
+"Cheats" = "Trucos"
+"CHEATS" = "TRUCOS"

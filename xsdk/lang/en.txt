@@ -192,3 +192,5 @@
 "Stretched" = "Stretched"
 "Whole pixels" = "Whole pixels"
 "Volume" = "Volume"
+"Cheats" = "Cheats"
+"CHEATS" = "CHEATS"

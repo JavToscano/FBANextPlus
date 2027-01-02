@@ -383,7 +383,10 @@ UINT32 input_menu()
 	};
 	UINT32 result = 0;
 	for (UINT32 player = 0; player < MAX_CONTROLLERS; player++) {
-		const UINT32 held = read_controller(player);
+		UINT32 held = read_controller(player);
+		// A stick pushed askew while scrolling mustn't jump by letter.
+		if (held & (INPUT_GAMEPAD_DPAD_UP | INPUT_GAMEPAD_DPAD_DOWN))
+			held &= ~(INPUT_GAMEPAD_DPAD_LEFT | INPUT_GAMEPAD_DPAD_RIGHT);
 		static bool was_accepting[MAX_CONTROLLERS];
 		const bool accepting = (held & INPUT_GAMEPAD_A) != 0;
 		if (accepting && !was_accepting[player])

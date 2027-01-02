@@ -58,6 +58,7 @@ struct Entry {
 	std::string name;
 	std::string search;	// its name, its .zip file's and its maker's, in lower case
 	INT32 year;
+	bool favorite;
 };
 
 // What the filters are set to: an index of each row's choices.
@@ -81,6 +82,12 @@ struct Menu {
 	INT32 key;	// the keyboard's: letters first, then the wide keys
 
 	Choices before;	// as they were when the filters were opened
+	View filters_from;	// the list or the search
+	// The filters alone leave no results for what's typed.
+	bool filtered_out;
+	// The letter or year jumped to, shown over the list until jump_until, in milliseconds. "" for none.
+	std::string jump;
+	UINT32 jump_until;
 	INT32 filter_row;
 	INT32 option;	// of filter_row's
 	bool in_options;
@@ -99,6 +106,10 @@ extern Menu menu;
 
 extern const System systems[];
 extern const INT32 SYSTEMS;
+// The system after "All" that isn't one: the games marked as favorites.
+enum {
+	SYSTEM_FAVORITES = 1,
+};
 extern const char KEYS[];
 
 // A filter row's choices.

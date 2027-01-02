@@ -35,7 +35,9 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 | In the list | |
 |---|---|
 | D-pad or left stick | Move |
+| Left / right | Previous / next letter |
 | A | Play |
+| B | Favorite |
 | X | Filters and sort order |
 | Y | Search |
 | LB / RB | Change system |
@@ -47,6 +49,8 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 |---|---|
 | A | Type, or play the game picked |
 | X / Y | Delete / space |
+| LB / RB | Change system |
+| Back | Filters and sort order |
 | Start | Go to the results |
 | B | Back |
 

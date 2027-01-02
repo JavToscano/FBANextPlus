@@ -21,9 +21,13 @@ INT32 ToaPalExit()
 
 inline static UINT32 CalcCol(UINT16 nColour)
 {
-	INT32 r = ((nColour & 0x001F) << 3) | r >> 5;	// Red
-	INT32 g = ((nColour & 0x03E0) >> 2) | g >> 5;  	// Green
-	INT32 b = ((nColour & 0x7C00) >> 7) | b >> 5;	// Blue
+	// Five bits each, their top ones copied into the low ones.
+	INT32 r = (nColour & 0x001F) << 3;	// Red
+	INT32 g = (nColour & 0x03E0) >> 2;	// Green
+	INT32 b = (nColour & 0x7C00) >> 7;	// Blue
+	r |= r >> 5;
+	g |= g >> 5;
+	b |= b >> 5;
 
 	return BurnHighCol(r, g, b, 0);
 }

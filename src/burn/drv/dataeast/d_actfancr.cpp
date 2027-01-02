@@ -208,9 +208,10 @@ static inline void palette_update(INT32 offset)
 
 	INT32 p = (DrvPalRAM[offset+0] << 0) | (DrvPalRAM[offset+1] << 8);
 
-	INT32 r = ((p >> 0) & 0x0f) << 4 | r;
-	INT32 g = ((p >> 4) & 0x0f) << 4 | g;
-	INT32 b = ((p >> 8) & 0x0f) << 4 | b;
+	// Four bits each, copied into the low ones too.
+	INT32 r = ((p >> 0) & 0x0f) * 0x11;
+	INT32 g = ((p >> 4) & 0x0f) * 0x11;
+	INT32 b = ((p >> 8) & 0x0f) * 0x11;
 
 	DrvPalette[offset/2] = BurnHighCol(r, g, b, 0);
 }

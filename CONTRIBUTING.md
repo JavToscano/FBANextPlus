@@ -39,7 +39,11 @@ The program is in `xsdk`, and the emulator in `src/burn` and `src/cpu`.
 
 The program updates itself from the latest [release](https://github.com/JavToscano/FBANextPlus/releases), so each needs
 a tag matching the version in `xsdk/CMakeLists.txt`, as in `v0.4`, and `FBANextPlus.xex` among its files. Attach
-`src/license.txt` and `docs/third-party-licenses.txt` too.
+`src/license.txt`, `docs/third-party-licenses.txt` and the games' DAT too, which this writes to `xsdk/build`:
+
+```bash
+xsdk/dat/make.sh
+```
 
 ## Testing
 

@@ -650,7 +650,7 @@ void __fastcall Superchs68K1WriteWord(UINT32 a, UINT16 d)
 		UINT16 *Ram = (UINT16*)TaitoSpriteRam;
 		INT32 Offset = (a - 0x140000) >> 1;
 		
-		Ram[Offset] = d;
+		Ram[Offset] = BURN_ENDIAN_SWAP_INT16(d);
 		return;
 	}
 	
@@ -699,8 +699,8 @@ void __fastcall Superchs68K1WriteLong(UINT32 a, UINT32 d)
 		UINT16 *Ram = (UINT16*)TaitoSpriteRam;
 		INT32 Offset = (a - 0x140000) >> 1;
 		
-		Ram[Offset + 0] = BURN_ENDIAN_SWAP_INT32(d) & 0xffff;
-		Ram[Offset + 1] = BURN_ENDIAN_SWAP_INT32(d) >> 16;
+		Ram[Offset + 0] = BURN_ENDIAN_SWAP_INT16(d & 0xffff);
+		Ram[Offset + 1] = BURN_ENDIAN_SWAP_INT16(d >> 16);
 		return;
 	}
 	

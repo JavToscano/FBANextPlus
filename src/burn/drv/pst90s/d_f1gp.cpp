@@ -921,7 +921,7 @@ static void f1gp2_draw_sprites()
 	UINT16 *spram  = (UINT16*)DrvSprVRAM1;
 	UINT16 *spram2 = (UINT16*)DrvSprCGRAM1;
 
-	while (offs < 0x0400 && (spram[offs] & 0x4000) == 0)
+	while (offs < 0x0400 && (BURN_ENDIAN_SWAP_INT16(spram[offs]) & 0x4000) == 0)
 	{
 		INT32 attr_start;
 		INT32 map_start;

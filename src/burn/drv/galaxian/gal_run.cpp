@@ -8,8 +8,8 @@ UINT8 GalDip[7]              = {0, 0, 0, 0, 0, 0, 0};
 UINT8 GalInput[4]            = {0x00, 0x00, 0x00, 0x00};
 UINT8 GalReset               = 0;
 UINT8 GalFakeDip             = 0;
-INT32 GalAnalogPort0         = 0;
-INT32 GalAnalogPort1         = 0;
+UINT16 GalAnalogPort0         = 0;
+UINT16 GalAnalogPort1         = 0;
 
 UINT8 *GalMem                = NULL;
 UINT8 *GalMemEnd             = NULL;

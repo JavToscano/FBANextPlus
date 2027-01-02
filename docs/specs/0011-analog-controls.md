@@ -26,9 +26,29 @@ in use: they decide the table below.
 - Gun games need a sight on screen. Check whether `burn_gun` already draws it.
 - In games with a wheel, the left stick no longer acts as the D-pad.
 
+## What was connected
+
+155 games have analog inputs with the ROMs tried, all of them `BIT_ANALOG_REL`, and every one is connected:
+
+| Code | Names | Controller |
+|---|---|---|
+| `x-axis`, `y-axis` | Steering, Left/Right, Up/Down, Stick, Bank, Moving | Left stick, all the way is 0x600 |
+| `x-axis`, `y-axis`, `mouse x-axis` | Gun, Crosshair, Target, Paddle, Trackball | Left stick, all the way is 0x400 a frame |
+| `z-axis` | Throttle | Right trigger pushes, left trigger pulls |
+| `z-axis` | Turn, Dial, Bat Swing | Right stick, sideways |
+| `fire 1`, `fire 2` | Accelerate, Brake, Left, Right | Right and left trigger |
+
+`mouse button 1` and `2` are A or RT, and B or LT. Digital pedals are on the triggers too, and so is a gun's trigger.
+
+The sight is `burn_gun`'s, which draws it in the gun games.
+
+Analog variables 32 bits wide are now 16 bits, as writing 16 bits to one set its high half on the console.
+
+How far each control goes hasn't been tried on a console.
+
 ## Done when
 
-- [ ] Every analog input of the 147 games is connected, or listed here with the reason.
+- [x] Every analog input of the 147 games is connected, or listed here with the reason.
 - [ ] `outrun`, `chasehq`, `aburner2`, `opwolf` and `arkanoid` can be played on a console.
 - [ ] Games without analog controls work as before.
-- [ ] The README's controls mention them.
+- [x] The README's controls mention them.

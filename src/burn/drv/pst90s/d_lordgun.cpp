@@ -53,7 +53,7 @@ static UINT8 lordgun_whitescreen;
 
 static UINT16 lordgun_protection_data;
 
-static INT32 DrvAxis[4];
+static UINT16 DrvAxis[4];
 static UINT16 DrvAnalogInput[4];
 static UINT16 DrvInputs[5];
 static UINT8 DrvJoy1[16];

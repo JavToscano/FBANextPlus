@@ -43,6 +43,15 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0033](0033-dim-screen.md) | Dim the screen when idle | Feature | | To do |
 | [0034](0034-release-notes.md) | What's new before updating | Feature | 0019 | To do |
 | [0035](0035-play-time.md) | Time played and most played | Feature | | To do |
+| [0036](0036-frame-counter.md) | Flashing sprites and 2nd Impact's widescreen | Bug, ours | 0001 | To do |
+| [0037](0037-safe-continue.md) | "Continue" mustn't lose the game | Bug, ours | 0024 | To do |
+| [0038](0038-game-memory.md) | Keep each game's own memory | Bug, ours | 0014 | To do |
+| [0039](0039-small-fixes.md) | Small fixes | Bug, ours | | To do |
+| [0040](0040-fewer-reads.md) | Read less from the disk in the menus | Performance | | To do |
+| [0041](0041-background-scan.md) | Look for games without stopping the screen | Performance | | To do |
+| [0042](0042-pause-lists.md) | Move faster in the pause screens | Feature | | To do |
+| [0043](0043-lost-controller.md) | Pause when a controller is lost | Feature | 0015 | To do |
+| [0044](0044-save-while-playing.md) | Save scores before the game ends | Feature | 0038 | To do |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.
@@ -54,9 +63,12 @@ checked.
 3. 0006 and 0007, then 0008 to 0010, by number of games.
 4. 0014, 0011, 0012 and 0013.
 5. 0016, 0017 and 0021, which only touch the menu, then 0015, 0018 and 0019.
+6. 0036, then 0022, 0037 and 0038, which fix what players can lose or see wrong.
+7. 0039 and 0040, then 0041 before 0032. The rest in any order, with 0044 after 0038.
 
 0002 to 0005 and 0011 to 0014 touch `main.cpp`, `input.cpp` or `menu.cpp`, as the new menu in `feat/modern-menu` does.
-Start them from `main` once it's merged. Line numbers are those of `38c8712`.
+Start them from `main` once it's merged. Line numbers are those of `38c8712`. Those of 0036 to 0044, found in a
+second review on 2 January 2027, are of `3315311`.
 
 ## Done, for every spec
 

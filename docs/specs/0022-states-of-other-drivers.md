@@ -19,7 +19,18 @@ Seen in `xsdk/tests/run.sh -l`:
 - Fix the crashes first, then the driver files with the most games.
 - Take a driver file's games out of `xsdk/states_unsupported.h` once they pass.
 
+## Found in review
+
+In the changes on `fix/save-states`, not committed as of 2 January 2027:
+
+- `d_galpanic.cpp:756` and `:800` set `RecalcBgPalette` at each change of sound bank, which works out 32,768 colors
+  again. Only loading a state needs it (line 1955).
+- `d_seta2.cpp:2185` lets address `0xFFFFFFFF` through, as `address + 1` wraps to 0. Compare `address` with
+  `nRom68KSize - 1`.
+- `d_ashnojoe.cpp` doesn't set `DrvZ80Bank` to 0 in `DrvDoReset()`, so it can keep the last game's.
+
 ## Done when
 
 - [ ] No game stops the program in `xsdk/tests/run.sh -l`.
 - [ ] Each game left in `xsdk/states_unsupported.h` was looked at.
+- [ ] The three points found in review are fixed.

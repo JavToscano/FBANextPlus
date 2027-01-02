@@ -63,7 +63,8 @@ Search by name or ROM code, such as `sf2`.
 | Start | Start |
 | Press both sticks | Pause: resume, save, load or quit |
 
-Quit from the pause screen to continue later where you left off.
+Quit from the pause screen to continue later where you left off. The pause screen also has the game's options,
+its buttons, the picture and the volume.
 
 | With wheels, guns and dials | |
 |---|---|

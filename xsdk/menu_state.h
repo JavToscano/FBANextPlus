@@ -93,7 +93,11 @@ struct Menu {
 	INT32 option;	// of filter_row's
 	bool in_options;
 
-	bool sounds;	// the menu's
+	bool sounds;
+	// How games' images are shown.
+	bool sharp;
+	bool scanlines;
+	INT32 picture_size;	// a VideoSize	// the menu's
 	INT32 setting;	// the row chosen
 
 	UINT16 title[PICTURE_WIDTH * PICTURE_HEIGHT];
@@ -104,6 +108,7 @@ struct Menu {
 };
 
 extern Menu menu;
+void menu_save_settings();
 
 extern const System systems[];
 extern const INT32 SYSTEMS;
@@ -128,36 +133,23 @@ std::string family_names(INT32 flags);
 const char *system_of(UINT32 hardware);
 
 void draw_menu(UINT16 *screen);
-enum PauseView {
-	PAUSE_CHOICES,
-	PAUSE_SAVE,
-	PAUSE_LOAD,
-	// Asks before writing over a slot.
-	PAUSE_REPLACE,
-};
-enum PauseChoice {
-	CHOICE_RESUME,
-	CHOICE_SAVE,
-	CHOICE_LOAD,
-	CHOICE_QUIT,
+enum {
+	// As many as the pause screens show at once.
+	PAUSE_ROWS = 9,
 };
 
-struct Pause {
-	PauseView view;
-	// The choices there are for the game, and the one chosen.
-	std::vector<PauseChoice> choices;
-	INT32 choice;
-	INT32 slot;
-	StateSlot slots[STATE_SLOTS];
-	time_t saved[STATE_SLOTS];
-	// "" for none.
-	const char *message;
+// A line of a pause screen: a label, and what it's set to, which left and right change if `changes`.
+struct Row {
+	std::string label;
+	std::string value;
+	bool changes;
 };
 
+// A pause screen, over what's on screen. `does` is what A does on it.
+void draw_rows(UINT16 *screen, const char *title, const std::vector<Row> &rows, INT32 chosen, INT32 first,
+	const std::string &message, const char *does);
 // A question with two answers, over what's on screen.
 void draw_question(UINT16 *screen, const char *question, const char *const answers[2], INT32 choice);
-// The pause screen's panel, over what's on screen.
-void draw_pause(UINT16 *screen, const Pause &pause);
 
 struct Loading {
 	std::string name;

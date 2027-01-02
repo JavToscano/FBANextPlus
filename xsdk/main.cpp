@@ -4,6 +4,7 @@
 #include <time.h>
 
 #include "burnint.h"
+#include "game_options.h"
 #include "hiscore.h"
 #include "input.h"
 #include "lang.h"
@@ -188,7 +189,7 @@ static Start start_game()
 static bool open_menu_display()
 {
 	VideoImage image;
-	memset(&image, 0, sizeof image);
+	memset(&image, 0, sizeof image);	// smooth, as the cabinet's shape is the screen's
 	image.width = SKIN_WIDTH;
 	image.height = SKIN_HEIGHT;
 	image.aspect_x = 16;
@@ -198,7 +199,7 @@ static bool open_menu_display()
 
 // Runs the active driver. The menu stays on the display until the game has started, and is back on it afterwards, unless
 // the display fails. What kept the game from starting goes in problem.
-static bool play(char *problem, size_t size)
+static bool play(char *problem, size_t size, bool restarted, bool *restart)
 {
 	INT32 width, height, aspect_x, aspect_y;
 	BurnDrvGetFullSize(&width, &height);
@@ -232,10 +233,11 @@ static bool play(char *problem, size_t size)
 	if (status == STARTED) {
 		menu_played();
 		time_t saved;
-		const bool go_on = state_offered() && state_slot(STATE_AUTO, &saved) == SLOT_USED && menu_ask_continue();
+		const bool go_on = !restarted && state_offered() && state_slot(STATE_AUTO, &saved) == SLOT_USED && menu_ask_continue();
 		input_open();
 		BurnRecalcPal();
 		VideoImage image;
+		menu_apply_picture(&image);
 		image.width = width;
 		image.height = height;
 		image.aspect_x = aspect_x;
@@ -252,6 +254,7 @@ static bool play(char *problem, size_t size)
 				menu_sound_close();
 				// Without sound, the game still runs.
 				sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
+				sound_set_volume(game_options.volume);
 				const bool paused = run(pixels);
 				sound_close();
 				menu_sound_open();
@@ -259,12 +262,15 @@ static bool play(char *problem, size_t size)
 				has_display = open_menu_display();
 				if (!has_display || !paused)
 					break;
-				if (!menu_pause(pixels, &image)) {
+				const PauseResult picked = menu_pause(pixels, &image);
+				if (picked != PAUSE_RESUME) {
+					*restart = picked == PAUSE_RESTART;
 					// Left from the pause screen: kept, to continue from.
-					if (state_offered())
+					if (picked == PAUSE_QUIT && state_offered())
 						state_save(STATE_AUTO);
 					break;
 				}
+				menu_apply_picture(&image);
 				video_close();
 				has_display = video_open(&image);
 				if (!has_display)
@@ -303,13 +309,16 @@ int main()
 	menu_sound_open();
 	while (has_display && menu_choose()) {
 		bool again = true;
+		bool restarted = false;
 		while (has_display && again) {
 			char problem[128] = "";
 			menu_show_loading();
 			roms_on_progress(menu_loading_progress);
-			has_display = play(problem, sizeof problem);
+			bool restart = false;
+			has_display = play(problem, sizeof problem, restarted, &restart);
 			roms_on_progress(NULL);
-			again = false;
+			again = restart;
+			restarted = restart;
 			if (has_display && problem[0]) {
 				xsdk_log_write("game: %s", problem);
 				again = menu_show_problem(problem);

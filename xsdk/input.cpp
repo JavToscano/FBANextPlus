@@ -1,6 +1,7 @@
 // Controllers to the game's buttons and analog controls, by the names every driver gives them: "p1 up", "p1 fire 1",
 // "p2 coin", "p1 x-axis", "mouse y-axis".
 #include "burnint.h"
+#include "game_options.h"
 #include "input.h"
 
 extern "C" {
@@ -29,7 +30,8 @@ enum {
 struct Binding {
 	UINT8 *value;
 	UINT8 player;
-	UINT32 buttons;
+	UINT32 normal;	// the layout's
+	UINT32 buttons;	// as the player changed them
 };
 
 enum Source {
@@ -50,6 +52,7 @@ struct Analog {
 
 struct Switch {
 	UINT8 *value;
+	INT32 input;
 	UINT8 setting;
 };
 
@@ -145,11 +148,133 @@ static void open_switches()
 			continue;
 		if (s == switch_count) {
 			switches[s].value = input.pVal;
+			switches[s].input = dip.nInput + offset;
 			switches[s].setting = 0;
 			switch_count++;
 		}
 		switches[s].setting = (switches[s].setting & ~dip.nMask) | (dip.nSetting & dip.nMask);
 	}
+}
+
+static INT32 dip_offset()
+{
+	BurnDIPInfo dip;
+	for (UINT32 i = 0; BurnDrvGetDIPInfo(&dip, i) == 0; i++)
+		if (dip.nFlags == 0xF0)
+			return dip.nInput;
+	return 0;
+}
+
+static Switch *find_switch(INT32 input)
+{
+	for (UINT32 s = 0; s < switch_count; s++)
+		if (switches[s].input == input)
+			return &switches[s];
+	return NULL;
+}
+
+static void change_switch(const DipChange &change)
+{
+	Switch *const found = find_switch(change.input);
+	if (!found)
+		return;
+	found->setting = (found->setting & ~change.mask) | (change.setting & change.mask);
+	*found->value = found->setting;
+}
+
+// A setting takes as many entries as its flags' low half says: after it, what has to be set for it to be offered.
+static bool is_offered(const BurnDIPInfo *entry, UINT32 index, INT32 offset)
+{
+	for (INT32 n = 1; n < (entry->nFlags & 0x0F); n++) {
+		BurnDIPInfo condition;
+		if (BurnDrvGetDIPInfo(&condition, index + n))
+			return false;
+		const Switch *const found = find_switch(condition.nInput + offset);
+		const bool holds = found && (found->setting & condition.nMask) == condition.nSetting;
+		if (holds == ((entry->nFlags & 0x80) != 0))
+			return false;
+	}
+	return true;
+}
+
+std::vector<Dip> input_dips()
+{
+	std::vector<Dip> dips;
+	const INT32 offset = dip_offset();
+	BurnDIPInfo header;
+	for (UINT32 i = 0; BurnDrvGetDIPInfo(&header, i) == 0; i++) {
+		if (header.nFlags != 0xFE && header.nFlags != 0xFD)
+			continue;
+		Dip dip;
+		dip.name = header.szText ? header.szText : "";
+		dip.current = -1;
+		UINT32 at = i + 1;
+		for (INT32 n = 0; n < header.nSetting; n++) {
+			BurnDIPInfo entry;
+			if (BurnDrvGetDIPInfo(&entry, at) || entry.nFlags >= 0xF0 || !(entry.nFlags & 0x0F))
+				break;
+			const Switch *const found = find_switch(entry.nInput + offset);
+			if (found && entry.szText && is_offered(&entry, at, offset)) {
+				if ((found->setting & entry.nMask) == entry.nSetting)
+					dip.current = (INT32)dip.settings.size();
+				dip.settings.push_back(entry.szText);
+				dip.entries.push_back(at);
+			}
+			at += entry.nFlags & 0x0F;
+		}
+		if (dip.settings.size() > 1)
+			dips.push_back(dip);
+	}
+	return dips;
+}
+
+void input_set_dip(const Dip &dip, INT32 setting)
+{
+	BurnDIPInfo entry;
+	if (BurnDrvGetDIPInfo(&entry, dip.entries[setting]))
+		return;
+	const DipChange change = { entry.nInput + dip_offset(), entry.nMask, entry.nSetting };
+	change_switch(change);
+	options_set_dip(change);
+}
+
+// The controller's buttons that can be changed, in GameOptions' order.
+static const UINT32 PAD[PAD_BUTTONS] = { INPUT_GAMEPAD_A, INPUT_GAMEPAD_B, INPUT_GAMEPAD_X, INPUT_GAMEPAD_Y,
+	INPUT_GAMEPAD_LEFT_SHOULDER, INPUT_GAMEPAD_RIGHT_SHOULDER, LEFT_TRIGGER, RIGHT_TRIGGER };
+
+void input_apply_buttons()
+{
+	for (UINT32 b = 0; b < binding_count; b++) {
+		UINT32 buttons = bindings[b].normal;
+		for (INT32 i = 0; i < PAD_BUTTONS; i++)
+			buttons &= ~PAD[i];
+		for (INT32 i = 0; i < PAD_BUTTONS; i++)
+			if (bindings[b].normal & PAD[game_options.buttons[i]])
+				buttons |= PAD[i];
+		bindings[b].buttons = buttons;
+	}
+}
+
+std::vector<Action> input_actions()
+{
+	std::vector<Action> actions;
+	BurnInputInfo input;
+	const NamedButton *fire = four_buttons;
+	for (UINT32 i = 0; BurnDrvGetInputInfo(&input, i) == 0; i++)
+		if (input.szInfo && strcmp(input.szInfo, "p1 fire 5") == 0 && !is_volume(&input))
+			fire = six_buttons;
+	for (UINT32 i = 0; BurnDrvGetInputInfo(&input, i) == 0; i++) {
+		if (input.nType != BIT_DIGITAL || !input.szInfo || !input.szName || is_volume(&input)
+				|| strncmp(input.szInfo, "p1 fire ", 8) != 0)
+			continue;
+		const UINT32 buttons = find_button(fire, input.szInfo + 3);
+		for (INT32 b = 0; b < PAD_BUTTONS; b++)
+			if (buttons == PAD[b]) {
+				const Action action = { strncmp(input.szName, "P1 ", 3) == 0 ? input.szName + 3 : input.szName, b };
+				actions.push_back(action);
+			}
+	}
+	return actions;
 }
 
 static bool is_connected(UINT32 controller)
@@ -282,11 +407,15 @@ void input_open()
 		Binding *binding = &bindings[binding_count++];
 		binding->value = input.pVal;
 		binding->player = player;
-		binding->buttons = buttons;
+		binding->normal = buttons;
 	}
+	options_load();
+	input_apply_buttons();
 	open_switches();
 	for (UINT32 i = 0; i < switch_count; i++)
 		*switches[i].value = switches[i].setting;
+	for (size_t i = 0; i < game_options.dips.size(); i++)
+		change_switch(game_options.dips[i]);
 }
 
 // What a controller holds down, the left stick's directions among the D-pad's, but for those in without_stick. Its state

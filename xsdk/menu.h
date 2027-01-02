@@ -19,8 +19,15 @@ void menu_show_loading();
 void menu_loading_progress(UINT32 read, UINT32 total);
 // Asks, over the loading screen, whether to go on from where the game was left. True to.
 bool menu_ask_continue();
-// The pause screen, over the game's last image darkened, until the player picks. True to go on with the game.
-bool menu_pause(const UINT16 *pixels, const VideoImage *image);
+enum PauseResult {
+	PAUSE_RESUME,
+	PAUSE_RESTART,	// the game, from its start
+	PAUSE_QUIT,
+};
+// The pause screen, over the game's last image darkened, until the player picks how to go on.
+PauseResult menu_pause(const UINT16 *pixels, const VideoImage *image);
+// Sets how a game's image is shown, as the player has it.
+void menu_apply_picture(VideoImage *image);
 // Says why the game didn't start, until A or B is pressed. True to try it again.
 bool menu_show_problem(const char *problem);
 

@@ -1,12 +1,34 @@
 #ifndef FBA_INPUT_H
 #define FBA_INPUT_H
 
-// Takes the active driver's inputs and sets its DIP switches to their defaults.
+#include <string>
+#include <vector>
+
+// Takes the active driver's inputs, and sets its DIP switches and buttons as the player left them.
 void input_open();
 // Reads the controllers into the game's inputs. False once a player presses both sticks in.
 bool input_read();
 // For going back to a paused game: what's held then isn't passed to it until it has been let go.
 void input_resume();
+
+// Something the first player's buttons do, and which of the layout's buttons it starts on.
+struct Action {
+	std::string name;
+	INT32 button;
+};
+std::vector<Action> input_actions();
+// After game_options.buttons changes.
+void input_apply_buttons();
+
+// A DIP switch and its settings.
+struct Dip {
+	std::string name;
+	std::vector<std::string> settings;
+	std::vector<UINT32> entries;	// of each, in the driver's list
+	INT32 current;	// -1 if none of them
+};
+std::vector<Dip> input_dips();
+void input_set_dip(const Dip &dip, INT32 setting);
 
 enum {
 	MENU_UP = 1 << 0,

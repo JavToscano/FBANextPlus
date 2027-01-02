@@ -521,45 +521,33 @@ void draw_question(UINT16 *screen, const char *question, const char *const answe
 	footer(screen, hints, 1);
 }
 
-void draw_pause(UINT16 *screen, const Pause &pause)
+void draw_rows(UINT16 *screen, const char *title, const std::vector<Row> &rows, INT32 chosen, INT32 first,
+	const std::string &message, const char *does)
 {
-	const bool choosing = pause.view == PAUSE_CHOICES;
-	const INT32 count = choosing ? (INT32)pause.choices.size() : (INT32)STATE_SLOTS;
-	const INT32 width = 600, height = 110 + count * 66 + 50, x = (SKIN_WIDTH - width) / 2, y = (648 - height) / 2;
+	const INT32 count = (INT32)rows.size() < PAUSE_ROWS ? (INT32)rows.size() : (INT32)PAUSE_ROWS;
+	const INT32 width = 760, height = 88 + count * 52 + 44, x = (SKIN_WIDTH - width) / 2, y = (648 - height) / 2;
 	panel(screen, x, y, width, height, 64);
-	const char *const title = choosing ? "PAUSED" : pause.view == PAUSE_LOAD ? "LOAD" : "SAVE";
 	skin_text(screen, FONT_TITLE, x, y + 38, width, ALIGN_CENTRE, WHITE, tr(title));
-	static const char *const choices[] = { "Resume", "Save", "Load", "Quit to the list" };
 	for (INT32 i = 0; i < count; i++) {
-		const bool chosen = i == (choosing ? pause.choice : pause.slot);
-		const INT32 top = y + 88 + i * 66;
-		row_box(screen, x + 30, top, width - 60, 52, chosen, true);
-		const UINT32 color = chosen ? ORANGE : WHITE;
-		if (choosing) {
-			skin_text(screen, FONT_ROW, x + 30, top + 26, width - 60, ALIGN_CENTRE, color, tr(choices[pause.choices[i]]));
+		const Row &row = rows[first + i];
+		const bool is_chosen = first + i == chosen;
+		const INT32 top = y + 80 + i * 52;
+		row_box(screen, x + 30, top, width - 60, 42, is_chosen, true);
+		const UINT32 color = is_chosen ? ORANGE : WHITE;
+		if (row.value.empty()) {
+			skin_text(screen, FONT_TEXT, x + 30, top + 21, width - 60, ALIGN_CENTRE, color, row.label.c_str());
 			continue;
 		}
-		char slot[32];
-		snprintf(slot, sizeof slot, "%s %d", tr("Slot"), (int)i + 1);
-		skin_text(screen, FONT_ROW, x + 52, top + 26, 160, ALIGN_LEFT, color, slot);
-		char when[32] = "";
-		const struct tm *const date = pause.slots[i] == SLOT_USED ? localtime(&pause.saved[i]) : NULL;
-		if (date)
-			strftime(when, sizeof when, "%Y-%m-%d %H:%M", date);
-		const char *const holds = pause.slots[i] == SLOT_EMPTY ? tr("Empty")
-			: pause.slots[i] == SLOT_FOREIGN ? tr("From another program") : when;
-		skin_text(screen, FONT_TEXT, x + 220, top + 26, width - 270, ALIGN_RIGHT, chosen ? ORANGE : GREY, holds);
+		skin_text(screen, FONT_TEXT, x + 50, top + 21, 370, ALIGN_LEFT, color, row.label.c_str());
+		const std::string value = row.changes && is_chosen ? "< " + row.value + " >" : row.value;
+		skin_text(screen, FONT_TEXT, x + 430, top + 21, width - 480, ALIGN_RIGHT, is_chosen ? ORANGE : GREY, value.c_str());
 	}
-	const char *const message = pause.view == PAUSE_REPLACE ? "Write over this slot?" : pause.message;
-	if (*message)
-		skin_text(screen, FONT_TEXT, x + 20, y + height - 30, width - 40, ALIGN_CENTRE, YELLOW, tr(message));
-	if (choosing) {
-		static const Hint hints[] = { { "A", "Choose" }, { "B", "Resume" } };
-		footer(screen, hints, 2);
-	} else {
-		static const Hint hints[] = { { "A", "Choose" }, { "B", "Back" } };
-		footer(screen, hints, 2);
-	}
+	if ((INT32)rows.size() > count)
+		scroll_bar(screen, x + width - 24, y + 80, count * 52 - 10, first, count, (INT32)rows.size());
+	if (!message.empty())
+		skin_text(screen, FONT_TEXT, x + 20, y + height - 22, width - 40, ALIGN_CENTRE, YELLOW, message.c_str());
+	const Hint hints[] = { { "A", does }, { "B", "Back" } };
+	footer(screen, hints, 2);
 }
 
 void draw_menu(UINT16 *screen)

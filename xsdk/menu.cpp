@@ -805,6 +805,12 @@ static void read_settings()
 	char code[8];
 	int value;
 	while (fgets(line, sizeof line, file)) {
+		int sharp, scanlines, size;
+		if (sscanf(line, "picture=%d %d %d", &sharp, &scanlines, &size) == 3 && size >= 0 && size < VIDEO_SIZES) {
+			menu.sharp = sharp != 0;
+			menu.scanlines = scanlines != 0;
+			menu.picture_size = size;
+		}
 		if (sscanf(line, "sounds=%d", &value) == 1)
 			menu.sounds = value != 0;
 		if (sscanf(line, "language=%7s", code) == 1)
@@ -816,7 +822,7 @@ static void read_settings()
 	fclose(file);
 }
 
-static void write_settings()
+void menu_save_settings()
 {
 	FILE *file = fopen(SETTINGS_FILE, "w");
 	if (!file) {
@@ -824,6 +830,7 @@ static void write_settings()
 		return;
 	}
 	fprintf(file, "sounds=%d\n", menu.sounds ? 1 : 0);
+	fprintf(file, "picture=%d %d %d\n", menu.sharp ? 1 : 0, menu.scanlines ? 1 : 0, (int)menu.picture_size);
 	// Only once picked, so that until then it follows the console's.
 	if (language_chosen)
 		fprintf(file, "language=%s\n", lang_code(lang_get()));
@@ -843,7 +850,7 @@ static void press_settings(UINT32 button)
 			lang_set((lang_get() + step) % lang_count());
 			language_chosen = true;
 		}
-		write_settings();
+		menu_save_settings();
 	} else if (button == MENU_BACK || button == MENU_START) {
 		menu.view = VIEW_LIST;
 	}
@@ -1147,141 +1154,6 @@ void menu_loading_progress(UINT32 read, UINT32 total)
 	video_show(screen);
 }
 
-// The game's image as video.c shows it, as large as fits in the cabinet's shape, and darkened.
-static void draw_darkened(const UINT16 *pixels, const VideoImage *image)
-{
-	INT32 width = SKIN_WIDTH, height = SKIN_HEIGHT;
-	if (image->aspect_x * SKIN_HEIGHT < image->aspect_y * SKIN_WIDTH)
-		width = SKIN_HEIGHT * image->aspect_x / image->aspect_y;
-	else
-		height = SKIN_WIDTH * image->aspect_y / image->aspect_x;
-	const INT32 left = (SKIN_WIDTH - width) / 2, top = (SKIN_HEIGHT - height) / 2;
-	memset(screen, 0, sizeof screen);
-	for (INT32 y = 0; y < height; y++)
-		for (INT32 x = 0; x < width; x++) {
-			// A vertical game's image lies on its side.
-			INT32 u = image->vertical ? height - 1 - y : x;
-			INT32 v = image->vertical ? x : y;
-			const INT32 across = image->vertical ? height : width;
-			const INT32 down = image->vertical ? width : height;
-			if (image->flipped) {
-				u = across - 1 - u;
-				v = down - 1 - v;
-			}
-			const UINT16 color = pixels[v * (INT32)image->height / down * (INT32)image->width
-				+ u * (INT32)image->width / across];
-			// A quarter of each of its three.
-			screen[(top + y) * SKIN_WIDTH + left + x] = (color >> 2) & 0x39E7;
-		}
-}
-
-static void read_slots(Pause &pause)
-{
-	for (INT32 slot = 0; slot < STATE_SLOTS; slot++)
-		pause.slots[slot] = state_slot(slot, &pause.saved[slot]);
-}
-
-static void save_to_slot(Pause &pause)
-{
-	pause.message = state_save(pause.slot) ? "Saved." : "The state couldn't be saved.";
-	pause.view = PAUSE_SAVE;
-	read_slots(pause);
-}
-
-// One press on the pause screen. False once it's left: with `resume`, to go on with the game.
-static bool press_pause(Pause &pause, UINT32 button, bool &resume)
-{
-	resume = true;
-	const bool accept = (button & MENU_ACCEPT) != 0;
-	const INT32 by = button & MENU_UP ? -1 : button & MENU_DOWN ? 1 : 0;
-	if (button & MENU_BACK) {
-		menu_sound_play(MENU_SOUND_BACK);
-		pause.message = "";
-		if (pause.view == PAUSE_CHOICES)
-			return false;
-		pause.view = pause.view == PAUSE_REPLACE ? PAUSE_SAVE : PAUSE_CHOICES;
-		return true;
-	}
-	if (by && pause.view != PAUSE_REPLACE) {
-		INT32 &chosen = pause.view == PAUSE_CHOICES ? pause.choice : pause.slot;
-		const INT32 count = pause.view == PAUSE_CHOICES ? (INT32)pause.choices.size() : (INT32)STATE_SLOTS;
-		chosen = (chosen + count + by) % count;
-		pause.message = "";
-		menu_sound_play(MENU_SOUND_MOVE);
-	}
-	if (!accept)
-		return true;
-	menu_sound_play(MENU_SOUND_SELECT);
-	pause.message = "";
-	switch (pause.view) {
-		case PAUSE_CHOICES: {
-			const PauseChoice choice = pause.choices[pause.choice];
-			if (choice == CHOICE_RESUME || choice == CHOICE_QUIT) {
-				resume = choice == CHOICE_RESUME;
-				return false;
-			}
-			pause.view = choice == CHOICE_SAVE ? PAUSE_SAVE : PAUSE_LOAD;
-			read_slots(pause);
-			break;
-		}
-		case PAUSE_SAVE:
-			if (pause.slots[pause.slot] == SLOT_FOREIGN)
-				pause.message = "Another program saved this one.";
-			else if (pause.slots[pause.slot] == SLOT_USED)
-				pause.view = PAUSE_REPLACE;
-			else
-				save_to_slot(pause);
-			break;
-		case PAUSE_REPLACE:
-			save_to_slot(pause);
-			break;
-		case PAUSE_LOAD:
-			if (pause.slots[pause.slot] == SLOT_EMPTY)
-				break;
-			if (state_load(pause.slot))
-				return false;
-			pause.message = "The state couldn't be loaded.";
-			break;
-	}
-	return true;
-}
-
-bool menu_pause(const UINT16 *pixels, const VideoImage *image)
-{
-	static UINT16 darkened[SKIN_WIDTH * SKIN_HEIGHT];
-	draw_darkened(pixels, image);
-	memcpy(darkened, screen, sizeof darkened);
-	Pause pause = Pause();
-	pause.message = "";
-	pause.choices.push_back(CHOICE_RESUME);
-	if (state_offered()) {
-		pause.choices.push_back(CHOICE_SAVE);
-		pause.choices.push_back(CHOICE_LOAD);
-	}
-	pause.choices.push_back(CHOICE_QUIT);
-	UINT32 before = ~0u;
-	bool changed = true;
-	for (;;) {
-		const UINT32 held = input_menu();
-		const UINT32 pressed = held & ~before;
-		before = held;
-		if (pressed & (MENU_UP | MENU_DOWN | MENU_ACCEPT | MENU_BACK)) {
-			bool resume;
-			if (!press_pause(pause, pressed, resume))
-				return resume;
-			changed = true;
-		}
-		if (changed) {
-			memcpy(screen, darkened, sizeof screen);
-			draw_pause(screen, pause);
-			changed = false;
-		}
-		// As in menu_choose. Without a display, there's no game to go on with.
-		if (!video_show(screen))
-			return false;
-	}
-}
-
 bool menu_ask_continue()
 {
 	static const char *const answers[2] = { "Continue", "Start over" };
@@ -1310,6 +1182,13 @@ bool menu_ask_continue()
 		if (!video_show(screen))
 			return false;
 	}
+}
+
+void menu_apply_picture(VideoImage *image)
+{
+	image->sharp = menu.sharp;
+	image->scanlines = menu.scanlines;
+	image->size = (VideoSize)menu.picture_size;
 }
 
 bool menu_show_problem(const char *problem)

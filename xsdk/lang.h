@@ -4,7 +4,7 @@
 // The menu's texts in the language chosen. They're written in English where they're used, and looked up in the
 // languages' files: lang/*.txt, built in, and the console's own in a lang folder beside the program. UTF-8.
 
-// Reads them all. English is always the first, at 0.
+// Reads them all. English is always the first, at 0, and chosen until lang_set.
 void lang_load();
 int lang_count();
 void lang_set(int language);

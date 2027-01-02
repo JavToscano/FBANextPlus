@@ -5,6 +5,11 @@
 Everything in this repository is written in English: commit messages, branch names, pull requests, issues,
 code, comments and documentation.
 
+## Writing for users
+
+The README and other text for users are for people who want to play. Keep them short: say what to press or do, without
+describing how features work or listing their options.
+
 ## No AI attribution
 
 Do not attribute anything in this repository to an AI or assistant:

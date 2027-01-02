@@ -33,6 +33,7 @@ enum {
 static const INT32 ALL = -1;
 // Next to the program.
 static const char SETTINGS_FILE[] = "game:\\settings.txt";
+static bool language_chosen;
 
 const System systems[] = {
 	{ "All", ALL },
@@ -500,12 +501,14 @@ static void press_filters(UINT32 button)
 	}
 }
 
-// Without the file, or a line of it, a setting stays as it starts: sounds on, and the console's language if there's a
-// translation to it.
+// Without the file, or a line of it, a setting stays as it starts: sounds on, and the console's language, or English
+// without a translation to it.
 static void read_settings()
 {
 	menu.sounds = true;
-	lang_set(lang_for_console(xsdk_system_language()));
+	language_chosen = false;
+	const INT32 console = lang_for_console(xsdk_system_language());
+	lang_set(console < 0 ? 0 : console);
 	FILE *file = fopen(SETTINGS_FILE, "r");
 	if (!file)
 		return;
@@ -516,8 +519,10 @@ static void read_settings()
 		if (sscanf(line, "sounds=%d", &value) == 1)
 			menu.sounds = value != 0;
 		if (sscanf(line, "language=%7s", code) == 1)
-			if (lang_find(code) >= 0)
+			if (lang_find(code) >= 0) {
 				lang_set(lang_find(code));
+				language_chosen = true;
+			}
 	}
 	fclose(file);
 }
@@ -529,7 +534,10 @@ static void write_settings()
 		xsdk_log_write("menu: the settings couldn't be saved");
 		return;
 	}
-	fprintf(file, "sounds=%d\nlanguage=%s\n", menu.sounds ? 1 : 0, lang_code(lang_get()));
+	fprintf(file, "sounds=%d\n", menu.sounds ? 1 : 0);
+	// Only once picked, so that until then it follows the console's.
+	if (language_chosen)
+		fprintf(file, "language=%s\n", lang_code(lang_get()));
 	fclose(file);
 }
 
@@ -544,6 +552,7 @@ static void press_settings(UINT32 button)
 		} else {
 			const INT32 step = button == MENU_LEFT ? lang_count() - 1 : 1;
 			lang_set((lang_get() + step) % lang_count());
+			language_chosen = true;
 		}
 		write_settings();
 	} else if (button == MENU_BACK || button == MENU_START) {

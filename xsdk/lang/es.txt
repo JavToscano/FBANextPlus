@@ -1,15 +1,10 @@
-# Spanish. One line for each text of the menu:  "English" = "Translation"
-# Add a language by copying this file, named by its code (fr.txt), and translating the right side. Put it in
-# xsdk/lang to build it in, or in a lang folder beside FBANextPlus.xex to use it without building.
-# Save as UTF-8. Only Latin-1's letters can be drawn. Keep %s and %u, in the same order.
-# A text left out is shown in English.
+# Spanish. en.txt says how these files work.
 
 # The name shown in the settings.
 "@name" = "Español"
-# The console's language to use this one by default (XGetLanguage's number: 3 German, 4 French, 5 Spanish,
-# 6 Italian, 9 Portuguese).
+# The console's language this one is used for (XGetLanguage's number: 3 German, 4 French, 5 Spanish, 6 Italian,
+# 9 Portuguese).
 "@console" = "5"
-
 
 # The list.
 "GAMES" = "JUEGOS"

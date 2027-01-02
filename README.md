@@ -23,8 +23,7 @@ Games aren't included.
 
 ## Languages
 
-The menu is in English and Spanish. It starts in the console's language if there's a translation to it, and it can be
-changed in the settings. To add one, see [xsdk/lang/es.txt](xsdk/lang/es.txt).
+To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 
 ## Controls
 
@@ -37,7 +36,7 @@ changed in the settings. To add one, see [xsdk/lang/es.txt](xsdk/lang/es.txt).
 | LB / RB | Change system |
 | LT / RT | Page up / down |
 | Back | Look for new games |
-| Start | Settings: language (English or Spanish) and menu sounds |
+| Start | Settings Page |
 
 | In the search | |
 |---|---|

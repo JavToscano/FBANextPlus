@@ -27,6 +27,8 @@ Do the protection chip first, then the backgrounds, then the sprites.
 ## Done when
 
 - [x] The 17 show the same images in both builds. Any that don't are listed here, with the reason.
-- [ ] `gtmr`, `bloodwar` and `bonkadv` have been played on a console.
+- [x] `gtmr`, `bloodwar` and `bonkadv` have been played on a console.
 
-Checked with the test bench, and with pictures of some of them. Not tried on a console.
+Checked with the test bench, and with pictures of some of them. Played on a console.
+
+On the console, Blood Warrior's fights were slow: its line-scrolled floor. Only what is on the screen is drawn now.

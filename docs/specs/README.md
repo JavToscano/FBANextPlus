@@ -13,10 +13,10 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0003](0003-not-working-games.md) | Leave games that don't work out of the list | Bug, ours | | Done |
 | [0004](0004-silent-games.md) | Silence for games without emulated sound | Bug, ours | | Done |
 | [0005](0005-any-controller.md) | Play with a controller in any position | Bug, ours | | Done |
-| [0006](0006-crashing-games.md) | Games that crash or write outside their memory | Bug, inherited | 0001 | Console test pending |
-| [0007](0007-undefined-behavior.md) | Colors and memory that are right only by luck | Bug, inherited | 0001 | Console test pending |
-| [0008](0008-taito-graphics.md) | Taito F2 and B graphics, 59 games | Bug, inherited | 0001 | Console test pending |
-| [0009](0009-kaneko-graphics.md) | Kaneko 16 graphics, 17 games | Bug, inherited | 0001 | Console test pending |
+| [0006](0006-crashing-games.md) | Games that crash or write outside their memory | Bug, inherited | 0001 | Done |
+| [0007](0007-undefined-behavior.md) | Colors and memory that are right only by luck | Bug, inherited | 0001 | Done |
+| [0008](0008-taito-graphics.md) | Taito F2 and B graphics, 59 games | Bug, inherited | 0001 | Done |
+| [0009](0009-kaneko-graphics.md) | Kaneko 16 graphics, 17 games | Bug, inherited | 0001 | Done |
 | [0010](0010-other-boards-graphics.md) | Other boards' graphics, about 78 games | Bug, inherited | 0001 | To do |
 | [0011](0011-analog-controls.md) | Wheels, guns and dials, 147 games | Feature | | To do |
 | [0012](0012-frame-skipping.md) | Keep the speed of games that are too slow | Performance | | To do |

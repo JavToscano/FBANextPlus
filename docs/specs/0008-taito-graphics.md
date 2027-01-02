@@ -35,7 +35,7 @@ One pull request for each of the two files.
 
 - [x] All 59 show the same images in both builds. Any that don't are listed here, with the reason.
 - [x] The other games of both files keep their big-endian hashes.
-- [ ] `pbobble`, `metalb` and `rambo3p` have been played on a console.
+- [x] `pbobble`, `metalb` and `rambo3p` have been played on a console.
 
 All 59 match. So do Operation Wolf 3's two versions, which draw with F2's sprite code. Checked with the test bench.
-Not tried on a console.
+Played on a console.

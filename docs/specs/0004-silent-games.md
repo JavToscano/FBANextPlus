@@ -17,5 +17,8 @@ Clear the buffer before each `BurnDrvFrame()`. It's 3 KB a frame, which costs no
 
 ## Done when
 
-- [ ] `fireshrk` after `sf2` is silent.
-- [ ] `sf2`, `mslug`, `mvsc`, `sfiii3` and `1941` give the same sound hashes as before.
+- [x] `fireshrk` after `sf2` is silent.
+- [x] `sf2`, `mslug`, `mvsc`, `sfiii3` and `1941` give the same sound hashes as before.
+
+Checked with the core built for this machine: `fireshrk` never writes the buffer, which is now cleared, and the five
+games' sound hashes are the same with and without clearing it. Not heard on a console.

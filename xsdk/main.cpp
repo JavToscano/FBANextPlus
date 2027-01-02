@@ -94,6 +94,8 @@ static void run(UINT16 *pixels)
 			const UINT64 start = now_us();
 			pBurnDraw = (UINT8 *)pixels;
 			pBurnSoundOut = sound;
+			// Games without emulated sound never write it, and what's left from another would buzz.
+			memset(sound, 0, nBurnSoundLen * 2 * sizeof *sound);
 			BurnDrvFrame();
 			const UINT64 core = now_us() - start;
 			sound_play(sound);

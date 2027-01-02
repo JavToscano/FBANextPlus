@@ -7,6 +7,8 @@
 
 enum {
 	STATE_SLOTS = 4,
+	// Saved on leaving the game, to continue from.
+	STATE_AUTO = -1,
 };
 
 enum StateSlot {

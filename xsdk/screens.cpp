@@ -507,6 +507,20 @@ static void draw_settings(UINT16 *screen)
 	footer(screen, hints, 2);
 }
 
+void draw_question(UINT16 *screen, const char *question, const char *const answers[2], INT32 choice)
+{
+	const INT32 width = 600, height = 250, x = (SKIN_WIDTH - width) / 2, y = 200;
+	panel(screen, x, y, width, height, 64);
+	skin_text(screen, FONT_ROW, x + 20, y + 38, width - 40, ALIGN_CENTRE, WHITE, tr(question));
+	for (INT32 i = 0; i < 2; i++) {
+		row_box(screen, x + 30, y + 88 + i * 70, width - 60, 56, i == choice, true);
+		skin_text(screen, FONT_ROW, x + 30, y + 116 + i * 70, width - 60, ALIGN_CENTRE, i == choice ? ORANGE : WHITE,
+			tr(answers[i]));
+	}
+	static const Hint hints[] = { { "A", "Choose" } };
+	footer(screen, hints, 1);
+}
+
 void draw_pause(UINT16 *screen, const Pause &pause)
 {
 	const bool choosing = pause.view == PAUSE_CHOICES;

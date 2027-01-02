@@ -165,3 +165,6 @@
 "The state couldn't be loaded." = "No se pudo cargar."
 "Another program saved this one." = "Este lo guardó otro programa."
 "Write over this slot?" = "¿Escribir encima de este lugar?"
+"Continue where you left off?" = "¿Continuar donde lo dejaste?"
+"Continue" = "Continuar"
+"Start over" = "Empezar de nuevo"

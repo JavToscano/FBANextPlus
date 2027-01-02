@@ -154,6 +154,8 @@ struct Pause {
 	const char *message;
 };
 
+// A question with two answers, over what's on screen.
+void draw_question(UINT16 *screen, const char *question, const char *const answers[2], INT32 choice);
 // The pause screen's panel, over what's on screen.
 void draw_pause(UINT16 *screen, const Pause &pause);
 

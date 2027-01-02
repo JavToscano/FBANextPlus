@@ -63,6 +63,8 @@ Search by name or ROM code, such as `sf2`.
 | Start | Start |
 | Press both sticks | Pause: resume, save, load or quit |
 
+Quit from the pause screen to continue later where you left off.
+
 | With wheels, guns and dials | |
 |---|---|
 | Left stick | Steer, aim or turn |

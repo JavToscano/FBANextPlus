@@ -12,6 +12,7 @@
 #include "roms.h"
 #include "skin.h"
 #include "sound.h"
+#include "states.h"
 #include "video.h"
 
 extern "C" {
@@ -230,6 +231,8 @@ static bool play(char *problem, size_t size)
 	bool has_display = true;
 	if (status == STARTED) {
 		menu_played();
+		time_t saved;
+		const bool go_on = state_offered() && state_slot(STATE_AUTO, &saved) == SLOT_USED && menu_ask_continue();
 		input_open();
 		BurnRecalcPal();
 		VideoImage image;
@@ -242,6 +245,9 @@ static bool play(char *problem, size_t size)
 		video_close();
 		has_display = video_open(&image);
 		if (has_display) {
+			// A file that can't be loaded leaves the game at its start.
+			if (go_on)
+				state_load(STATE_AUTO);
 			for (;;) {
 				menu_sound_close();
 				// Without sound, the game still runs.
@@ -251,8 +257,14 @@ static bool play(char *problem, size_t size)
 				menu_sound_open();
 				video_close();
 				has_display = open_menu_display();
-				if (!has_display || !paused || !menu_pause(pixels, &image))
+				if (!has_display || !paused)
 					break;
+				if (!menu_pause(pixels, &image)) {
+					// Left from the pause screen: kept, to continue from.
+					if (state_offered())
+						state_save(STATE_AUTO);
+					break;
+				}
 				video_close();
 				has_display = video_open(&image);
 				if (!has_display)

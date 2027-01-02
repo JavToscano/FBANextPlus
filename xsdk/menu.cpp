@@ -1282,6 +1282,36 @@ bool menu_pause(const UINT16 *pixels, const VideoImage *image)
 	}
 }
 
+bool menu_ask_continue()
+{
+	static const char *const answers[2] = { "Continue", "Start over" };
+	INT32 choice = 0;
+	UINT32 before = ~0u;
+	bool changed = true;
+	for (;;) {
+		const UINT32 held = input_menu();
+		const UINT32 pressed = held & ~before;
+		before = held;
+		if (pressed & MENU_ACCEPT) {
+			menu_sound_play(MENU_SOUND_SELECT);
+			return choice == 0;
+		}
+		if (pressed & (MENU_UP | MENU_DOWN)) {
+			choice = !choice;
+			changed = true;
+			menu_sound_play(MENU_SOUND_MOVE);
+		}
+		// Over the loading screen, which is still in `screen`.
+		if (changed) {
+			draw_question(screen, "Continue where you left off?", answers, choice);
+			changed = false;
+		}
+		// As in menu_choose.
+		if (!video_show(screen))
+			return false;
+	}
+}
+
 bool menu_show_problem(const char *problem)
 {
 	draw_problem(screen, loading, problem);

@@ -166,3 +166,6 @@
 "The state couldn't be loaded." = "The state couldn't be loaded."
 "Another program saved this one." = "Another program saved this one."
 "Write over this slot?" = "Write over this slot?"
+"Continue where you left off?" = "Continue where you left off?"
+"Continue" = "Continue"
+"Start over" = "Start over"

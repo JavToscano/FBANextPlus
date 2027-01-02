@@ -19,7 +19,10 @@ enum {
 static std::string slot_path(int slot)
 {
 	char path[128];
-	snprintf(path, sizeof path, "%s\\%s slot %02d.fs", FOLDER, BurnDrvGetTextA(DRV_NAME), slot + 1);
+	if (slot == STATE_AUTO)
+		snprintf(path, sizeof path, "%s\\%s auto.fs", FOLDER, BurnDrvGetTextA(DRV_NAME));
+	else
+		snprintf(path, sizeof path, "%s\\%s slot %02d.fs", FOLDER, BurnDrvGetTextA(DRV_NAME), slot + 1);
 	return path;
 }
 

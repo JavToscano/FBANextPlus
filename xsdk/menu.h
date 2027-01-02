@@ -17,6 +17,8 @@ void menu_played();
 void menu_show_loading();
 // Moves its bar on, as the ROMs are read.
 void menu_loading_progress(UINT32 read, UINT32 total);
+// Asks, over the loading screen, whether to go on from where the game was left. True to.
+bool menu_ask_continue();
 // The pause screen, over the game's last image darkened, until the player picks. True to go on with the game.
 bool menu_pause(const UINT16 *pixels, const VideoImage *image);
 // Says why the game didn't start, until A or B is pressed. True to try it again.

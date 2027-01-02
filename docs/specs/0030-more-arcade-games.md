@@ -25,8 +25,11 @@ fixes made here. One pull request per board, with what it needs (CPU and sound c
 | 5 | Midway T, W and X units | Mortal Kombat, NBA Jam | Needs the TMS34010 CPU; measure speed first |
 | 6 | Seibu SPI | Raiden Fighters | Needs a 386 CPU; may be too slow |
 
-Leave for last, after measuring on a console, the boards that are probably too heavy for it: Sega Model 1 and 2, Namco
-System 10 to 22, Sony ZN, Cave CV1000 and Killer Instinct.
+Only games the console runs at full speed come over. Before porting boards 5 and 6, port one game and measure it on a
+console; if it's too slow, leave the board out.
+
+Out of scope, as too heavy for the console: Sega Model 1 and 2, Namco System 10 to 22, Sony ZN, Cave CV1000 and Killer
+Instinct.
 
 Also: `zaxxon` and four other games are in the code here but left out of `driverlist.h`. Find out why before adding
 them.
@@ -36,11 +39,13 @@ brought over.
 
 ## Done when
 
-- [ ] Each board's games start and play on a console at full speed, or the board is noted here as left out and why.
+- [ ] Every game added plays at full speed on a console. A board that can't is noted here as left out.
 - [ ] The test bench runs the new games in both byte orders without crashes.
 - [ ] Games that worked before give the same images and sound on the bench.
 
 ## Driver files to check
+
+This is everything FB Neo has and this code doesn't, including what's out of scope.
 
 - `atari` (29): akkaarrh, arcadecl, atarig1, atarig42, atarigt, atarigx2, atarisy1, atarisy2, badlands, batman,
   blstroid, dragrace, eprom, klax, liberatr, marblmd2, missile, offtwall, rampart, relief, shuuz, skullxbo, skyraid,

@@ -14,6 +14,7 @@ A new version has to be downloaded on a computer and copied to the console.
 
 Tried on a computer, against the real release: the check, the download, a wrong SHA-256, a cancelled download, a file
 that can't be written, and the swap. The check and download run on their own thread, so the screen keeps showing.
+On a console, a build calling itself 0.2 updated itself to the released 0.3.
 
 ## What to do
 
@@ -27,6 +28,6 @@ that can't be written, and the swap. The check and download run on their own thr
 
 ## Done when
 
-- [ ] On a console, an older version updates itself and starts as the new one.
+- [x] On a console, an older version updates itself and starts as the new one.
 - [ ] Pulling the network cable during the download leaves the old version working.
-- [ ] A download that doesn't match its SHA-256 isn't installed.
+- [x] A download that doesn't match its SHA-256 isn't installed.

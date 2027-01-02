@@ -28,6 +28,8 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0018](0018-save-states.md) | Save states | Feature | 0001, 0015 | Console test pending |
 | [0019](0019-updates.md) | Updates from GitHub releases | Feature | A published release | To do |
 | [0020](0020-gunforce-speed.md) | Gunforce below full speed | Performance | 0001 | Console test pending |
+| [0021](0021-jump-by-letter.md) | Jump by letter in the list | Feature | | Console test pending |
+| [0022](0022-states-of-other-drivers.md) | Save states for the other drivers | Bug, inherited | 0018 | To do |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.
@@ -38,7 +40,7 @@ checked.
 2. 0001, which the core's fixes are checked with.
 3. 0006 and 0007, then 0008 to 0010, by number of games.
 4. 0014, 0011, 0012 and 0013.
-5. 0016 and 0017, which only touch the menu, then 0015, 0018 and 0019.
+5. 0016, 0017 and 0021, which only touch the menu, then 0015, 0018 and 0019.
 
 0002 to 0005 and 0011 to 0014 touch `main.cpp`, `input.cpp` or `menu.cpp`, as the new menu in `feat/modern-menu` does.
 Start them from `main` once it's merged. Line numbers are those of `38c8712`.

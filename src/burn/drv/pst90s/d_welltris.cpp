@@ -236,7 +236,8 @@ inline void WelltrisClearOpposites(UINT8* nJoystickInputs)
 
 static void cpu_sync()
 {
-	UINT32 cycles = (SekTotalCycles() * 2) - (ZetTotalCycles() * 5);
+	// Signed: the Z80 can be a few cycles ahead, and then there's nothing for it to run.
+	INT32 cycles = (SekTotalCycles() * 2) - (ZetTotalCycles() * 5);
 
 	if (cycles > 5) {
 		BurnTimerUpdate(cycles / 5);

@@ -268,7 +268,7 @@ STDDIPINFO(F1dream)
 
 static void palette_write(INT32 offset)
 {
-	UINT16 data = *((UINT16 *)(DrvPalRAM + offset + 0x200));
+	UINT16 data = BURN_ENDIAN_SWAP_INT16(*((UINT16 *)(DrvPalRAM + offset + 0x200)));
 
 	UINT8 r,g,b;
 
@@ -327,54 +327,54 @@ static void f1dream_protection_w()
 
 	if (prevpc == 0x244c)
 	{
-		indx = ram16[0x3ff0/2];
-		ram16[0x3fe6/2] = f1dream_2450_lookup[indx];
-		ram16[0x3fe8/2] = f1dream_2450_lookup[++indx];
-		ram16[0x3fea/2] = f1dream_2450_lookup[++indx];
-		ram16[0x3fec/2] = f1dream_2450_lookup[++indx];
+		indx = BURN_ENDIAN_SWAP_INT16(ram16[0x3ff0/2]);
+		ram16[0x3fe6/2] = BURN_ENDIAN_SWAP_INT16(f1dream_2450_lookup[indx]);
+		ram16[0x3fe8/2] = BURN_ENDIAN_SWAP_INT16(f1dream_2450_lookup[++indx]);
+		ram16[0x3fea/2] = BURN_ENDIAN_SWAP_INT16(f1dream_2450_lookup[++indx]);
+		ram16[0x3fec/2] = BURN_ENDIAN_SWAP_INT16(f1dream_2450_lookup[++indx]);
 	}
 	else if (prevpc == 0x613a)
 	{
-		if (ram16[0x3ff6/2] < 15)
+		if (BURN_ENDIAN_SWAP_INT16(ram16[0x3ff6/2]) < 15)
 		{
-			indx = f1dream_613ea_lookup[ram16[0x3ff6/2]] - ram16[0x3ff4/2];
+			indx = f1dream_613ea_lookup[BURN_ENDIAN_SWAP_INT16(ram16[0x3ff6/2])] - BURN_ENDIAN_SWAP_INT16(ram16[0x3ff4/2]);
 			if (indx > 255)
 			{
 				indx <<= 4;
-				indx += ram16[0x3ff6/2] & 0x00ff;
+				indx += BURN_ENDIAN_SWAP_INT16(ram16[0x3ff6/2]) & 0x00ff;
 				value = f1dream_613eb_lookup[indx];
 			}
 		}
 
-		ram16[0x3ff2/2] = value;
+		ram16[0x3ff2/2] = BURN_ENDIAN_SWAP_INT16(value);
 	}
 	else if (prevpc == 0x17b70)
 	{
-		if (ram16[0x3ff0/2] >= 0x04) indx = 128;
-		else if (ram16[0x3ff0/2] > 0x02) indx = 96;
-		else if (ram16[0x3ff0/2] == 0x02) indx = 64;
-		else if (ram16[0x3ff0/2] == 0x01) indx = 32;
+		if (BURN_ENDIAN_SWAP_INT16(ram16[0x3ff0/2]) >= 0x04) indx = 128;
+		else if (BURN_ENDIAN_SWAP_INT16(ram16[0x3ff0/2]) > 0x02) indx = 96;
+		else if (BURN_ENDIAN_SWAP_INT16(ram16[0x3ff0/2]) == 0x02) indx = 64;
+		else if (BURN_ENDIAN_SWAP_INT16(ram16[0x3ff0/2]) == 0x01) indx = 32;
 		else indx = 0;
 
-		indx += ram16[0x3fee/2];
+		indx += BURN_ENDIAN_SWAP_INT16(ram16[0x3fee/2]);
 		if (indx < 128)
 		{
-			ram16[0x3fe6/2] = f1dream_17b74_lookup[indx];
-			ram16[0x3fe8/2] = f1dream_17b74_lookup[++indx];
-			ram16[0x3fea/2] = f1dream_17b74_lookup[++indx];
-			ram16[0x3fec/2] = f1dream_17b74_lookup[++indx];
+			ram16[0x3fe6/2] = BURN_ENDIAN_SWAP_INT16(f1dream_17b74_lookup[indx]);
+			ram16[0x3fe8/2] = BURN_ENDIAN_SWAP_INT16(f1dream_17b74_lookup[++indx]);
+			ram16[0x3fea/2] = BURN_ENDIAN_SWAP_INT16(f1dream_17b74_lookup[++indx]);
+			ram16[0x3fec/2] = BURN_ENDIAN_SWAP_INT16(f1dream_17b74_lookup[++indx]);
 		}
 		else
 		{
-			ram16[0x3fe6/2] = 0x00ff;
-			ram16[0x3fe8/2] = 0x00ff;
-			ram16[0x3fea/2] = 0x00ff;
-			ram16[0x3fec/2] = 0x00ff;
+			ram16[0x3fe6/2] = BURN_ENDIAN_SWAP_INT16(0x00ff);
+			ram16[0x3fe8/2] = BURN_ENDIAN_SWAP_INT16(0x00ff);
+			ram16[0x3fea/2] = BURN_ENDIAN_SWAP_INT16(0x00ff);
+			ram16[0x3fec/2] = BURN_ENDIAN_SWAP_INT16(0x00ff);
 		}
 	}
 	else if ((prevpc == 0x27f8) || (prevpc == 0x511a) || (prevpc == 0x5142) || (prevpc == 0x516a))
 	{
-		*soundlatch = ram16[0x3ffc/2] & 0xff;
+		*soundlatch = BURN_ENDIAN_SWAP_INT16(ram16[0x3ffc/2]) & 0xff;
 	}
 }
 
@@ -401,7 +401,7 @@ void __fastcall tigeroad_write_byte(UINT32 address, UINT8 data)
 void __fastcall tigeroad_write_word(UINT32 address, UINT16 data)
 {
 	if (address >= 0xff8200 && address <= 0xff867f) {
-		*((UINT16*)(DrvPalRAM + (address - 0xff8000))) = data;
+		*((UINT16*)(DrvPalRAM + (address - 0xff8000))) = BURN_ENDIAN_SWAP_INT16(data);
 
 		palette_write(address - 0xff8200);
 
@@ -767,12 +767,12 @@ static void draw_sprites()
 
 	for (INT32 offs = (0x500 - 8) / 2; offs >= 0; offs -=4)
 	{
-		INT32 tile_number = source[offs + 0];
+		INT32 tile_number = BURN_ENDIAN_SWAP_INT16(source[offs + 0]);
 
 		if (tile_number != 0xfff) {
-			INT32 attr = source[offs + 1];
-			INT32 sy = source[offs + 2] & 0x1ff;
-			INT32 sx = source[offs + 3] & 0x1ff;
+			INT32 attr = BURN_ENDIAN_SWAP_INT16(source[offs + 1]);
+			INT32 sy = BURN_ENDIAN_SWAP_INT16(source[offs + 2]) & 0x1ff;
+			INT32 sx = BURN_ENDIAN_SWAP_INT16(source[offs + 3]) & 0x1ff;
 
 			INT32 flipx = attr & 0x02;
 			INT32 flipy = attr & 0x01;
@@ -917,7 +917,7 @@ static void draw_text_layer()
 		INT32 sx = (offs & 0x1f) << 3;
 		INT32 sy = (offs >> 5) << 3;
 
-		INT32 data = vram[offs];
+		INT32 data = BURN_ENDIAN_SWAP_INT16(vram[offs]);
 		INT32 attr = data >> 8;
 		INT32 code = (data & 0xff) + ((attr & 0xc0) << 2) + ((attr & 0x20) << 5);
 		if (code == 0x400) continue;

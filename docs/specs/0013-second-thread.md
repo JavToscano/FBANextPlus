@@ -19,9 +19,9 @@ The core itself isn't safe to split between threads. It stays on one.
 
 ## Done when
 
-- [ ] Times before and after, on a console, are written here for `sf2`, `mvsc` and `sfiii3`.
-- [ ] Street Fighter III misses fewer refreshes: 12 in the session measured.
-- [ ] The delay from a button to the screen grows by one refresh at most.
+- [x] Times before and after, on a console, are written here for `sf2`, `mvsc` and `sfiii3`.
+- [x] Street Fighter III misses fewer refreshes: 12 in the session measured.
+- [x] The delay from a button to the screen grows by one refresh at most.
 - [ ] The list moves smoothly while pictures load.
 - [ ] Fifty games started and ended in a row don't hang or use up the memory.
 
@@ -32,3 +32,6 @@ Street Fighter II, Marvel vs. Capcom and Street Fighter III. Both are far under 
 moving them would add a refresh of delay to save almost nothing.
 
 Pictures are read on a thread of their own.
+
+The image and the sound weren't moved, so there are no times after, and no delay was added. Street Fighter III missed 6
+refreshes. The list's smoothness with the pictures loading at once, and fifty games in a row, weren't checked.

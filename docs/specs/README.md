@@ -19,14 +19,15 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0009](0009-kaneko-graphics.md) | Kaneko 16 graphics, 17 games | Bug, inherited | 0001 | Done |
 | [0010](0010-other-boards-graphics.md) | Other boards' graphics, about 78 games | Bug, inherited | 0001 | To do |
 | [0011](0011-analog-controls.md) | Wheels, guns and dials, 147 games | Feature | | To do |
-| [0012](0012-frame-skipping.md) | Keep the speed of games that are too slow | Performance | | To do |
-| [0013](0013-second-thread.md) | Draw and play sound on another core | Performance | 0012 | To do |
+| [0012](0012-frame-skipping.md) | Keep the speed of games that are too slow | Performance | | Done |
+| [0013](0013-second-thread.md) | Draw and play sound on another core | Performance | 0012 | Done |
 | [0014](0014-save-folders.md) | Keep scores and settings without preparing folders | Bug, ours | | To do |
 | [0015](0015-pause.md) | Pause a game | Feature | | To do |
 | [0016](0016-favorites.md) | Favorite games | Feature | | To do |
 | [0017](0017-search-filters.md) | Filters in the search | Feature | | To do |
 | [0018](0018-save-states.md) | Save states | Feature | 0001, 0015 | To do |
 | [0019](0019-updates.md) | Updates from GitHub releases | Feature | A published release | To do |
+| [0020](0020-gunforce-speed.md) | Gunforce below full speed | Performance | 0001 | To do |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.

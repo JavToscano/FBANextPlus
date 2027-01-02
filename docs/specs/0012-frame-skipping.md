@@ -28,7 +28,8 @@ If a game can't keep up even without drawing, skipping doesn't help it. Say so h
 
 ## Done when
 
-- [ ] `gunforce` and `dragnblz` keep their speed and sound on a console.
+- [x] `dragnblz` keeps its speed and sound on a console, after its first ten seconds. `gunforce` can't, as skipping
+      doesn't help it: [0020](0020-gunforce-speed.md).
 - [x] Games that already keep up never skip a frame.
 - [x] Street Fighter III has fewer sound gaps than before: 10 in the session measured.
 

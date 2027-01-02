@@ -28,7 +28,7 @@ static INT32 framebuffer_page;
 void TC0180VCUFramebufferWrite(INT32 offset)
 {
 	offset &= 0x3fffe;
-	INT32 data = *((UINT16*)(TC0180VCUFbRAM + offset));
+	INT32 data = BURN_ENDIAN_SWAP_INT16(*((UINT16*)(TC0180VCUFbRAM + offset)));
 
 	INT32 fb = (offset >> 17) & 1;
 
@@ -541,7 +541,7 @@ void TC0180VCUDrawSprite(UINT16 *dest)
 
 	for (INT32 offs = (0x1980 - 16) / 2; offs >=0; offs -= 8)
 	{
-		INT32 code  = BURN_ENDIAN_SWAP_INT16(ram[offs + 0] & tilemask[1]);
+		INT32 code  = BURN_ENDIAN_SWAP_INT16(ram[offs + 0]) & tilemask[1];
 		INT32 color = BURN_ENDIAN_SWAP_INT16(ram[offs + 1]);
 		INT32 x     = BURN_ENDIAN_SWAP_INT16(ram[offs + 2]) & 0x03ff;
 		INT32 y     = BURN_ENDIAN_SWAP_INT16(ram[offs + 3]) & 0x03ff;

@@ -633,7 +633,7 @@ void TC0640FIOScan(INT32 nAction);
 
 #define TC0180VCUWordWrite_Map(base_address)						\
 	if (a >= (base_address + 0x40000) && a <= (base_address+0x7ffff)) {		\
-		*((UINT16*)(TC0180VCUFbRAM + (a & 0x3fffe))) = d;		\
+		*((UINT16*)(TC0180VCUFbRAM + (a & 0x3fffe))) = BURN_ENDIAN_SWAP_INT16(d);		\
 		TC0180VCUFramebufferWrite(a);						\
 		return;									\
 	}										\

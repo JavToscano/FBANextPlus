@@ -24,3 +24,11 @@ The core itself isn't safe to split between threads. It stays on one.
 - [ ] The delay from a button to the screen grows by one refresh at most.
 - [ ] The list moves smoothly while pictures load.
 - [ ] Fifty games started and ended in a row don't hang or use up the memory.
+
+## Measured on a console
+
+Without its wait for the display, showing an image takes 0.13 to 0.19 ms, and playing its sound 0.13 to 0.14 ms, in
+Street Fighter II, Marvel vs. Capcom and Street Fighter III. Both are far under 1 ms, so they stay on the main thread:
+moving them would add a refresh of delay to save almost nothing.
+
+Pictures are read on a thread of their own.

@@ -29,5 +29,24 @@ If a game can't keep up even without drawing, skipping doesn't help it. Say so h
 ## Done when
 
 - [ ] `gunforce` and `dragnblz` keep their speed and sound on a console.
-- [ ] Games that already keep up never skip a frame.
-- [ ] Street Fighter III has fewer sound gaps than before: 10 in the session measured.
+- [x] Games that already keep up never skip a frame.
+- [x] Street Fighter III has fewer sound gaps than before: 10 in the session measured.
+
+## Measured on a console
+
+| Game | Core, frame drawn | Core, frame not drawn |
+|---|---|---|
+| Gunforce (`gunforceu`) | 18 to 19 ms | 17.6 to 18 ms |
+| Space Bomber (`sbomber`), at its start | up to 46 ms | 42 ms |
+| Iron Clad (`ironclad`) | 3.6 to 4.5 ms | none skipped |
+| Street Fighter III 3rd Strike | 5 to 11 ms, up to 33 | 3 to 12 ms |
+
+Gunforce can't keep up even without drawing: nearly all its time is the emulated hardware's, so skipping doesn't help
+it. It runs at about 54 images a second, with gaps in its sound. Once a frame that wasn't drawn takes a whole refresh,
+none is skipped for ten seconds.
+
+Street Fighter III had 1 sound gap, where it had 10. Street Fighter II, Marvel vs. Capcom and Iron Clad never skipped a
+frame. Dragon Blaze wasn't tried.
+
+In the bench, with three frames in four not drawn, no game stops. The slow games of the table above show the same images
+and sound the same; 279 others change some image, and 23 of them their sound.

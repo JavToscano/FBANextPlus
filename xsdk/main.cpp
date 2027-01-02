@@ -24,6 +24,9 @@ enum {
 	LOG_FRAMES = 600,
 	// So that the image keeps moving.
 	MOST_SKIPPED_IN_A_ROW = 3,
+	// A frame not drawn that takes longer than this makes up no time: none is skipped for a while.
+	SKIP_HELPS_BELOW_US = 16000,
+	FRAMES_WITHOUT_SKIPPING = 600,
 };
 
 // A part of each frame's time, in microseconds.
@@ -108,12 +111,15 @@ static void run(UINT16 *pixels)
 	Timing log;
 	restart(&log, now_us());
 	UINT32 skipped_in_a_row = 0;
+	UINT32 not_skipping = 0;
 	while (input_read()) {
 		bool drawn = false;
 		bool skipped = false;
 		for (due += images_per_refresh; due >= 1.0; due -= 1.0) {
 			// Behind, the sound is running out: a frame that isn't drawn takes less time, and is followed at once.
-			const bool skip = skipped_in_a_row < MOST_SKIPPED_IN_A_ROW && sound_is_low();
+			const bool skip = !not_skipping && skipped_in_a_row < MOST_SKIPPED_IN_A_ROW && sound_is_low();
+			if (not_skipping)
+				not_skipping--;
 			skipped_in_a_row = skip ? skipped_in_a_row + 1 : 0;
 			(skip ? skipped : drawn) = true;
 			const UINT64 start = now_us();
@@ -125,6 +131,8 @@ static void run(UINT16 *pixels)
 			const UINT64 core = now_us();
 			sound_play(sound);
 			add_time(skip ? &log.skipped : &log.drawn, core - start);
+			if (skip && core - start >= SKIP_HELPS_BELOW_US)
+				not_skipping = FRAMES_WITHOUT_SKIPPING;
 			add_time(&log.sound, now_us() - core);
 		}
 		// With nothing new to show, there's no waiting for the display either.

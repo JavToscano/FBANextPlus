@@ -217,6 +217,7 @@ static bool play(char *problem, size_t size, bool restarted, bool *restart)
 	nBurnBpp = 2;
 	nBurnPitch = width * nBurnBpp;
 	nBurnSoundRate = SOUND_RATE;
+	nInterpolation = 3;	// samples, such as voices and effects: linear sounds metallic in 1941
 	nFMInterpolation = 3;	// music chips run at their own rate, then are resampled: at ours, 1941's crackles
 	nBurnLayer = 0xFF;
 	nSpriteEnable = 0xFF;

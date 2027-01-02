@@ -32,6 +32,8 @@ enum View {
 enum SettingRow {
 	SETTING_SOUNDS,
 	SETTING_LANGUAGE,
+	SETTING_CHECK_AT_START,
+	SETTING_CHECK_NOW,
 	SETTING_ROWS,
 };
 
@@ -98,6 +100,8 @@ struct Menu {
 	bool sharp;
 	bool scanlines;
 	INT32 picture_size;	// a VideoSize	// the menu's
+	// Whether to look for a newer release as the program starts.
+	bool check_updates;
 	INT32 setting;	// the row chosen
 
 	UINT16 title[PICTURE_WIDTH * PICTURE_HEIGHT];

@@ -4,24 +4,16 @@
 
 A new version has to be downloaded on a computer and copied to the console.
 
-## Before starting
+## Built with
 
-- The repository has no releases yet, though the README tells players to download one. Publish them first, each with
-  `FBANextPlus.xex` as its asset and a tag matching the version in `xsdk/CMakeLists.txt`.
-- GitHub only answers over HTTPS. xsdk has sockets, but TLS comes from Mbed TLS, ported apart (mbedtls-xenon). Check
-  that it builds with this program, and that its license fits.
-- Try on a console whether a running `.xex` can be renamed or written over. The rest depends on it.
+- HTTPS: [mbedtls-xenon](https://github.com/xenosworks/mbedtls-xenon) at `591b04a` and
+  [curl-xenon](https://github.com/xenosworks/curl-xenon) at `a6b70bd`, both under licenses that fit `src/license.txt`.
+  Mozilla's certificates are inside the `.xex`.
+- GitHub gives each release file's SHA-256, which the download is checked against.
+- A running `.xex` can be renamed over and then started with `xsdk_launch`: xSDK's store updates itself that way.
 
-## Found so far
-
-- A running `.xex` can be renamed over and then started with `xsdk_launch`: xSDK's store updated itself that way on a
-  console (its `docs/HARDWARE.md`, "Launching, and the store updating itself").
-- HTTPS has ports ready to link: [mbedtls-xenon](https://github.com/xenosworks/mbedtls-xenon) and
-  [curl-xenon](https://github.com/xenosworks/curl-xenon), both run on a console. Their licenses still have to be
-  checked against `src/license.txt`.
-- curl brings no certificates: a `cacert.pem` goes beside the `.xex`, or inside it.
-
-Nothing is built yet. It waits for two things: publishing a first release, and adding those libraries to the build.
+Tried on a computer, against the real release: the check, the download, a wrong SHA-256, a cancelled download, a file
+that can't be written, and the swap. The check and download run on their own thread, so the screen keeps showing.
 
 ## What to do
 

@@ -19,6 +19,8 @@ void menu_show_loading();
 void menu_loading_progress(UINT32 read, UINT32 total);
 // Asks, over the loading screen, whether to go on from where the game was left. True to.
 bool menu_ask_continue();
+// True if menu_choose ended to start a newer program, just installed.
+bool menu_updated();
 enum PauseResult {
 	PAUSE_RESUME,
 	PAUSE_RESTART,	// the game, from its start

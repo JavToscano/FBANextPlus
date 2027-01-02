@@ -12,6 +12,7 @@
 #include "menu.h"
 #include "menu_sound.h"
 #include "menu_state.h"
+#include "update_screen.h"
 #include "png.h"
 #include "roms.h"
 #include "skin.h"
@@ -795,6 +796,7 @@ static void press_filters(UINT32 button)
 static void read_settings()
 {
 	menu.sounds = true;
+	menu.check_updates = false;
 	language_chosen = false;
 	const INT32 console = lang_for_console(xsdk_system_language());
 	lang_set(console < 0 ? 0 : console);
@@ -811,6 +813,8 @@ static void read_settings()
 			menu.scanlines = scanlines != 0;
 			menu.picture_size = size;
 		}
+		if (sscanf(line, "updates=%d", &value) == 1)
+			menu.check_updates = value != 0;
 		if (sscanf(line, "sounds=%d", &value) == 1)
 			menu.sounds = value != 0;
 		if (sscanf(line, "language=%7s", code) == 1)
@@ -830,11 +834,22 @@ void menu_save_settings()
 		return;
 	}
 	fprintf(file, "sounds=%d\n", menu.sounds ? 1 : 0);
+	fprintf(file, "updates=%d\n", menu.check_updates ? 1 : 0);
 	fprintf(file, "picture=%d %d %d\n", menu.sharp ? 1 : 0, menu.scanlines ? 1 : 0, (int)menu.picture_size);
 	// Only once picked, so that until then it follows the console's.
 	if (language_chosen)
 		fprintf(file, "language=%s\n", lang_code(lang_get()));
 	fclose(file);
+}
+
+// "Check for updates" was picked.
+static bool check_asked;
+// One was installed: the program ends, to start it.
+static bool updated;
+
+bool menu_updated()
+{
+	return updated;
 }
 
 static void press_settings(UINT32 button)
@@ -845,6 +860,13 @@ static void press_settings(UINT32 button)
 		if (menu.setting == SETTING_SOUNDS) {
 			menu.sounds = !menu.sounds;
 			menu_sound_enable(menu.sounds);
+		} else if (menu.setting == SETTING_CHECK_AT_START) {
+			menu.check_updates = !menu.check_updates;
+		} else if (menu.setting == SETTING_CHECK_NOW) {
+			// Done by menu_choose, which has the screen it goes over.
+			if (button == MENU_ACCEPT)
+				check_asked = true;
+			return;
 		} else {
 			const INT32 step = button == MENU_LEFT ? lang_count() - 1 : 1;
 			lang_set((lang_get() + step) % lang_count());
@@ -1056,6 +1078,18 @@ bool menu_choose()
 	UINT32 screens = 0;
 	UINT32 drawing_ms = 0;
 	UINT32 slowest_ms = 0;
+	// Once, as the program starts.
+	static bool checked_at_start;
+	if (!checked_at_start) {
+		checked_at_start = true;
+		if (menu.check_updates) {
+			draw_menu(screen);
+			if (update_screen(screen, false)) {
+				updated = true;
+				return false;
+			}
+		}
+	}
 	for (;;) {
 		const UINT32 held = input_menu();
 		const UINT32 now = now_ms();
@@ -1089,6 +1123,16 @@ bool menu_choose()
 				xsdk_log_write("menu: %u screens, %u ms each, the slowest %u ms", (unsigned)screens,
 					(unsigned)(drawing_ms / screens), (unsigned)slowest_ms);
 			return true;
+		}
+		if (check_asked) {
+			check_asked = false;
+			draw_menu(screen);
+			if (update_screen(screen, true)) {
+				updated = true;
+				return false;
+			}
+			before = ~0u;
+			changed = true;
 		}
 		if (pressed) {
 			changed = true;

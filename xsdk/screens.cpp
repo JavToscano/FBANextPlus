@@ -488,20 +488,23 @@ static void draw_settings(UINT16 *screen)
 	skin_text(screen, FONT_TITLE, 470, 56, 420, ALIGN_CENTRE, WHITE, tr("SETTINGS"));
 
 	const INT32 x = 320, width = SKIN_WIDTH - 2 * x;
-	panel(screen, x, 200, width, 260, 0);
-	static const char *const names[SETTING_ROWS] = { "Menu sounds", "Language" };
+	panel(screen, x, 190, width, 360, 0);
+	static const char *const names[SETTING_ROWS] = { "Menu sounds", "Language", "Check for updates at start",
+		"Check for updates" };
 	for (INT32 row = 0; row < SETTING_ROWS; row++) {
-		const INT32 y = 224 + row * 82;
+		const INT32 y = 214 + row * 74;
 		const bool chosen = row == menu.setting;
 		row_box(screen, x + 24, y, width - 48, 64, chosen, true);
-		skin_text(screen, FONT_ROW, x + 44, y + 32, 300, ALIGN_LEFT, chosen ? ORANGE : WHITE, tr(names[row]));
-		if (row == SETTING_SOUNDS)
-			badge(screen, x + width - 44, y + 32, tr(menu.sounds ? "ON" : "OFF"), menu.sounds ? GREEN : GREY,
-				menu.sounds ? GREEN_DARK : ROW);
-		else
+		skin_text(screen, FONT_ROW, x + 44, y + 32, width - 200, ALIGN_LEFT, chosen ? ORANGE : WHITE, tr(names[row]));
+		if (row == SETTING_SOUNDS || row == SETTING_CHECK_AT_START) {
+			const bool on = row == SETTING_SOUNDS ? menu.sounds : menu.check_updates;
+			badge(screen, x + width - 44, y + 32, tr(on ? "ON" : "OFF"), on ? GREEN : GREY, on ? GREEN_DARK : ROW);
+		} else if (row == SETTING_LANGUAGE) {
 			badge(screen, x + width - 44, y + 32, lang_name(lang_get()), CYAN, ROW);
+		}
 	}
-	skin_text(screen, FONT_SMALL, x, 414, width, ALIGN_CENTRE, GREY, tr("The games' own sound isn't changed."));
+	if (menu.setting == SETTING_SOUNDS)
+		skin_text(screen, FONT_SMALL, x, 522, width, ALIGN_CENTRE, GREY, tr("The games' own sound isn't changed."));
 
 	static const Hint hints[] = { { "A", "Change" }, { "B", "Back" } };
 	footer(screen, hints, 2);

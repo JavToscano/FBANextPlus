@@ -6,6 +6,7 @@
 #include "burnint.h"
 #include "cheats.h"
 #include "game_options.h"
+#include "update_screen.h"
 #include "hiscore.h"
 #include "input.h"
 #include "lang.h"
@@ -338,5 +339,7 @@ int main()
 	if (has_display)
 		video_close();
 	BurnLibExit();
+	if (menu_updated())
+		update_restart();
 	return has_display ? 0 : 1;
 }

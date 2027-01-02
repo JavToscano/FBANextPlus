@@ -21,6 +21,8 @@ You need an Xbox 360 that runs homebrew.
 
 Games aren't included.
 
+To update, pick **Check for updates** in the Settings Page (press Start).
+
 ## High scores
 
 To keep high scores, copy FB Alpha's `hiscore.dat` into the `scores` folder, which appears beside `FBANextPlus.xex`

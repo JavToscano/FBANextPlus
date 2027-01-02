@@ -36,17 +36,17 @@ static void rallybik_draw_sprites(INT32 priority)
 
 	for (INT32 offs = 0; offs < (0x1000/2); offs += 4)
 	{
-		INT32 attrib = sprite[offs + 1];
+		INT32 attrib = BURN_ENDIAN_SWAP_INT16(sprite[offs + 1]);
 
 		if ((attrib & 0x0c00) == priority)
 		{
-			INT32 sy = (sprite[offs + 3] >> 7) & 0x1ff;
+			INT32 sy = (BURN_ENDIAN_SWAP_INT16(sprite[offs + 3]) >> 7) & 0x1ff;
 
 			if (sy != 0x0100)
 			{
-				INT32 code	= sprite[offs] & 0x7ff;
+				INT32 code	= BURN_ENDIAN_SWAP_INT16(sprite[offs]) & 0x7ff;
 				INT32 color	= attrib & 0x3f;
-				INT32 sx		= (sprite[offs + 2] >> 7) & 0x1ff;
+				INT32 sx		= (BURN_ENDIAN_SWAP_INT16(sprite[offs + 2]) >> 7) & 0x1ff;
 				INT32 flipx	= attrib & 0x100;
 				INT32 flipy	= attrib & 0x200;
 				if (flipx) sx -= 15;

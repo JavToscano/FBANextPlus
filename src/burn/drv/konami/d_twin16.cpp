@@ -629,7 +629,7 @@ void __fastcall twin16_main_write_word(UINT32 address, UINT16 data)
 		return;
 
 		case 0xe0000:
-			gfx_bank = BURN_ENDIAN_SWAP_INT16(data);
+			gfx_bank = data;
 		return;
 	}
 }

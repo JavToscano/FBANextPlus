@@ -208,3 +208,4 @@
 "GitHub's answer couldn't be read." = "No se entendió la respuesta de GitHub."
 "The download was damaged. Nothing was changed." = "La descarga llegó dañada. No se cambió nada."
 "It couldn't be saved. Nothing was changed." = "No se pudo guardar. No se cambió nada."
+"AdvMAME" = "AdvMAME"

@@ -38,7 +38,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0028](0028-volume.md) | Volume for each game | Feature |  | Done |
 | [0029](0029-cheats.md) | Cheats | Feature |  | Done |
 | [0030](0030-more-arcade-games.md) | Arcade games that FB Neo has | Feature | 0001 | To do |
-| [0031](0031-picture-filters.md) | AdvMAME filter and lighter scanlines | Feature | | To do |
+| [0031](0031-picture-filters.md) | AdvMAME filter and lighter scanlines | Feature | | Console test pending |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.

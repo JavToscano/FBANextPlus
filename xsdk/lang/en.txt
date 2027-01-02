@@ -209,3 +209,4 @@
 "GitHub's answer couldn't be read." = "GitHub's answer couldn't be read."
 "The download was damaged. Nothing was changed." = "The download was damaged. Nothing was changed."
 "It couldn't be saved. Nothing was changed." = "It couldn't be saved. Nothing was changed."
+"AdvMAME" = "AdvMAME"

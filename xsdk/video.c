@@ -19,10 +19,11 @@ enum {
 	BEGIN_TIMEOUT_MS = 5000,
 	BLACK = 0xFF000000,
 	CORNERS = 6,
-	VERTEX_FLOATS = 6,
+	VERTEX_FLOATS = 8,
 	STRIDE_BYTES = VERTEX_FLOATS * 4,
 	UV_OFFSET_BYTES = 8,
 	LINES_OFFSET_BYTES = 16,
+	TEXEL_OFFSET_BYTES = 24,
 	VERTICES_BYTES = CORNERS * STRIDE_BYTES,
 };
 
@@ -31,10 +32,13 @@ static const XsdkVertexElement layout[] = {
 	{ .usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = UV_OFFSET_BYTES },
 	{ .usage = XSDK_USAGE_TEXCOORD, .usage_index = 1, .format = XSDK_VERTEX_FLOAT2,
 		.offset_bytes = LINES_OFFSET_BYTES },
+	{ .usage = XSDK_USAGE_TEXCOORD, .usage_index = 2, .format = XSDK_VERTEX_FLOAT2,
+		.offset_bytes = TEXEL_OFFSET_BYTES },
 };
 
 static XsdkShader vertex_shader;
 static XsdkShader pixel_shader;
+static bool doubling;	// the pixel shader is Scale2x's
 static XsdkTexture textures[BUFFERS];
 static XsdkSamplerState sampler_state;
 static volatile uint32_t *vertices;
@@ -88,9 +92,11 @@ static bool make_rectangle(const VideoImage *image)
 		data[i][1] = up * (1.0f - 2.0f * down) + 1.0f / (float)screen_height;
 		data[i][2] = u;
 		data[i][3] = v;
-		// The image's rows, which the shader darkens between. Half a row everywhere leaves all of it as it is.
-		data[i][4] = 0.0f;
-		data[i][5] = image->scanlines ? v * image->height : 0.5f;
+		// How much the shader darkens between the image's rows, and which row this is.
+		data[i][4] = (float)image->scanlines / 100.0f;
+		data[i][5] = v * image->height;
+		data[i][6] = 1.0f / (float)image->width;
+		data[i][7] = 1.0f / (float)image->height;
 	}
 	vertices = xsdk_gpu_alloc(VERTICES_BYTES);
 	if (!vertices) {
@@ -109,11 +115,14 @@ static bool make_rectangle(const VideoImage *image)
 
 bool video_open(const VideoImage *image)
 {
+	doubling = image->filter == VIDEO_ADVMAME;
+	const void *const pixel_container = doubling ? scale2x_frag.container : game_frag.container;
+	const uint32_t pixel_bytes = doubling ? scale2x_frag.container_bytes : game_frag.container_bytes;
 	if (!worked("xsdk_gpu_open", xsdk_gpu_open())
 		|| !worked("loading the vertex shader",
 			xsdk_shader_load(&vertex_shader, game_vert.container, game_vert.container_bytes))
 		|| !worked("loading the pixel shader",
-			xsdk_shader_load(&pixel_shader, game_frag.container, game_frag.container_bytes))
+			xsdk_shader_load(&pixel_shader, pixel_container, pixel_bytes))
 		|| !worked("xsdk_shader_set_vertex_layout",
 			xsdk_shader_set_vertex_layout(&vertex_shader, layout, sizeof layout / sizeof layout[0],
 				(const uint32_t[]){ STRIDE_BYTES })))
@@ -122,7 +131,8 @@ bool video_open(const VideoImage *image)
 		if (!worked("xsdk_texture_create",
 				xsdk_texture_create(&textures[i], XSDK_FORMAT_R5G6B5, image->width, image->height, 1, false)))
 			return false;
-	const uint32_t filter = image->sharp ? XSDK_FILTER_POINT : XSDK_FILTER_LINEAR;
+	// Scale2x compares texels, so it takes them as they are.
+	const uint32_t filter = image->filter == VIDEO_SMOOTH ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT;
 	const XsdkSampler sampler = { .mag_filter = filter,
 		.min_filter = filter,
 		.mip_filter = XSDK_FILTER_POINT,
@@ -156,8 +166,8 @@ bool video_show(const uint16_t *pixels)
 	xsdk_gpu_set_target(screen_width, screen_height);
 	xsdk_gpu_set_shaders(&vertex_shader, &pixel_shader);
 	xsdk_built_shader_set_literals(&game_vert);
-	xsdk_built_shader_set_literals(&game_frag);
-	xsdk_gpu_set_texture(GAME_FRAG_SAMPLER_0_0, texture, &sampler_state);
+	xsdk_built_shader_set_literals(doubling ? &scale2x_frag : &game_frag);
+	xsdk_gpu_set_texture(doubling ? SCALE2X_FRAG_SAMPLER_0_0 : GAME_FRAG_SAMPLER_0_0, texture, &sampler_state);
 	xsdk_gpu_set_vertices(0, xsdk_gpu_address(vertices), VERTICES_BYTES);
 	xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, CORNERS);
 	xsdk_gpu_resolve(address, screen_width, screen_height, BLACK);

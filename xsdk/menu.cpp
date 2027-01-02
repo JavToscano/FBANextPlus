@@ -226,6 +226,12 @@ static void find_games()
 		entry.driver = nBurnDrvActive;
 		entry.name = text_of(DRV_FULLNAME);
 		entry.search = lower(entry.name + '\n' + text_of(DRV_NAME) + '\n' + text_of(DRV_MANUFACTURER));
+		// The keyboard has no "_", as ROM codes such as md_sonic do: a space finds it.
+		std::string code = lower(text_of(DRV_NAME));
+		if (code.find('_') != std::string::npos) {
+			std::replace(code.begin(), code.end(), '_', ' ');
+			entry.search += '\n' + code;
+		}
 		entry.year = atoi(text_of(DRV_DATE).c_str());
 		entry.favorite = favorites.count(text_of(DRV_NAME)) != 0;
 		if (entry.favorite)
@@ -328,6 +334,16 @@ static void find_results()
 	for (UINT32 i = 0; i < menu.shown.size(); i++)
 		if (menu.games[menu.shown[i]].search.find(query) != std::string::npos)
 			menu.results.push_back(menu.shown[i]);
+	// The game whose ROM code was typed whole comes first.
+	for (UINT32 i = 1; i < menu.results.size(); i++) {
+		nBurnDrvActive = menu.games[menu.results[i]].driver;
+		std::string code = lower(text_of(DRV_NAME));
+		std::replace(code.begin(), code.end(), '_', ' ');
+		if (code == query) {
+			std::rotate(menu.results.begin(), menu.results.begin() + i, menu.results.begin() + i + 1);
+			break;
+		}
+	}
 	menu.filtered_out = false;
 	for (UINT32 i = 0; menu.results.empty() && is_filtering() && i < menu.games.size(); i++)
 		if (menu.games[i].search.find(query) != std::string::npos)

@@ -40,6 +40,8 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 | Back | Look for new games |
 | Start | Settings Page |
 
+Search by name or ROM code, such as `sf2`.
+
 | In the search | |
 |---|---|
 | A | Type, or play the game picked |

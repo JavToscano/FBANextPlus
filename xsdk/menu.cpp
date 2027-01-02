@@ -38,6 +38,12 @@ enum {
 
 static const INT32 ALL = -1;
 static const INT32 FAVORITES = -2;
+static const INT32 RECENT = -3;
+// The games played last, the newest first, by driver name.
+static const char RECENT_FILE[] = "game:\\recent.txt";
+static const char RECENT_NEW_FILE[] = "game:\\recent.new";
+static std::vector<std::string> recent;
+static const size_t MOST_RECENT = 20;
 // Next to the program.
 static const char SETTINGS_FILE[] = "game:\\settings.txt";
 // Each favorite's driver name on a line, those whose .zip isn't there too.
@@ -49,6 +55,7 @@ static bool language_chosen;
 const System systems[] = {
 	{ "All", ALL },
 	{ "Favorites", FAVORITES },
+	{ "Recent", RECENT },
 	{ "CPS1", HARDWARE_PREFIX_CAPCOM >> 24 },
 	{ "CPS2", HARDWARE_PREFIX_CPS2 >> 24 },
 	{ "CPS3", HARDWARE_PREFIX_CPS3 >> 24 },
@@ -271,6 +278,8 @@ static void find_games()
 		entry.favorite = favorites.count(text_of(DRV_NAME)) != 0;
 		if (entry.favorite)
 			per_system[SYSTEM_FAVORITES]++;
+		if (std::find(recent.begin(), recent.end(), text_of(DRV_NAME)) != recent.end())
+			per_system[SYSTEM_RECENT]++;
 		menu.games.push_back(entry);
 		per_system[0]++;
 		const INT32 system = system_index(BurnDrvGetHardwareCode());
@@ -330,6 +339,9 @@ static void apply_filters()
 		if (hardware == FAVORITES) {
 			if (!menu.games[i].favorite)
 				continue;
+		} else if (hardware == RECENT) {
+			if (std::find(recent.begin(), recent.end(), text_of(DRV_NAME)) == recent.end())
+				continue;
 		} else if (hardware != ALL
 				&& hardware != (INT32)((BurnDrvGetHardwareCode() & ~HARDWARE_PREFIX_CARTRIDGE) >> 24)) {
 			continue;
@@ -342,7 +354,17 @@ static void apply_filters()
 			continue;
 		menu.shown.push_back(i);
 	}
-	if (set[ROW_SORT]) {
+	if (hardware == RECENT) {
+		// By when they were played, whatever the sort order.
+		std::vector<UINT32> found;
+		found.swap(menu.shown);
+		for (size_t n = 0; n < recent.size(); n++)
+			for (size_t i = 0; i < found.size(); i++) {
+				nBurnDrvActive = menu.games[found[i]].driver;
+				if (recent[n] == BurnDrvGetTextA(DRV_NAME))
+					menu.shown.push_back(found[i]);
+			}
+	} else if (set[ROW_SORT]) {
 		ByYear order = { set[ROW_SORT] == 1 };
 		std::stable_sort(menu.shown.begin(), menu.shown.end(), order);
 	}
@@ -429,10 +451,62 @@ static void read_favorites()
 	fclose(file);
 }
 
-// Without favorites, their tab isn't there to stay on.
+// Names one on each line, under another name first. Lines that can't be a driver's are left out when read.
+static void write_recent()
+{
+	FILE *file = fopen(RECENT_NEW_FILE, "w");
+	bool written = file != NULL;
+	if (file) {
+		for (size_t i = 0; i < recent.size(); i++)
+			written = fprintf(file, "%s\n", recent[i].c_str()) > 0 && written;
+		written = fclose(file) == 0 && written;
+	}
+	if (!written || rename(RECENT_NEW_FILE, RECENT_FILE) != 0)
+		xsdk_log_write("menu: the recent games couldn't be saved");
+}
+
+static void read_recent()
+{
+	recent.clear();
+	FILE *file = fopen(RECENT_FILE, "r");
+	if (!file)
+		return;
+	char line[64];
+	while (recent.size() < MOST_RECENT && fgets(line, sizeof line, file)) {
+		const size_t length = strspn(line, "abcdefghijklmnopqrstuvwxyz0123456789_-");
+		if (length && (line[length] == '\0' || line[length] == '\r' || line[length] == '\n'))
+			recent.push_back(std::string(line, length));
+	}
+	fclose(file);
+}
+
+void menu_played()
+{
+	const std::string name = text_of(DRV_NAME);
+	const UINT32 driver = nBurnDrvActive;
+	const std::vector<std::string>::iterator at = std::find(recent.begin(), recent.end(), name);
+	if (at != recent.end())
+		recent.erase(at);
+	recent.insert(recent.begin(), name);
+	if (recent.size() > MOST_RECENT)
+		recent.pop_back();
+	write_recent();
+	per_system[SYSTEM_RECENT] = 0;
+	for (size_t i = 0; i < menu.games.size(); i++) {
+		nBurnDrvActive = menu.games[i].driver;
+		if (std::find(recent.begin(), recent.end(), BurnDrvGetTextA(DRV_NAME)) != recent.end())
+			per_system[SYSTEM_RECENT]++;
+	}
+	if (menu.choices.value[ROW_SYSTEM] == SYSTEM_RECENT)
+		apply_filters();
+	nBurnDrvActive = driver;
+}
+
+// Without favorites or recent games, their tab isn't there to stay on.
 static void leave_empty_favorites()
 {
-	if (menu.choices.value[ROW_SYSTEM] == SYSTEM_FAVORITES && !per_system[SYSTEM_FAVORITES]) {
+	const INT32 system = menu.choices.value[ROW_SYSTEM];
+	if ((system == SYSTEM_FAVORITES || system == SYSTEM_RECENT) && !per_system[system]) {
 		menu.choices.value[ROW_SYSTEM] = 0;
 		apply_filters();
 	}
@@ -796,6 +870,13 @@ static bool press(UINT32 button)
 		case MENU_PAGE_DOWN: select(menu.selected + LIST_ROWS); break;
 		case MENU_PREVIOUS: step_system(-1); break;
 		case MENU_NEXT: step_system(1); break;
+		case MENU_RANDOM:
+			if (count > 1) {
+				// Any but the one chosen.
+				const INT32 by = 1 + (INT32)(now_ms() % (UINT32)(count - 1));
+				select((menu.selected + by) % count);
+			}
+			break;
 		case MENU_LEFT: jump(-1); break;
 		case MENU_RIGHT: jump(1); break;
 		case MENU_SCAN:
@@ -936,6 +1017,7 @@ void menu_open()
 	read_settings();
 	menu_sound_enable(menu.sounds);
 	read_favorites();
+	read_recent();
 	find_games();
 	apply_filters();
 }

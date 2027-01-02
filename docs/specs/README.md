@@ -30,6 +30,13 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0020](0020-gunforce-speed.md) | Gunforce below full speed | Performance | 0001 | Console test pending |
 | [0021](0021-jump-by-letter.md) | Jump by letter in the list | Feature | | Console test pending |
 | [0022](0022-states-of-other-drivers.md) | Save states for the other drivers | Bug, inherited | 0018 | To do |
+| [0023](0023-recent-and-random.md) | Recent games and a random one | Feature |  | Console test pending |
+| [0024](0024-continue.md) | Continue where you left off | Feature | 0018 | Console test pending |
+| [0025](0025-game-options.md) | Game options (DIP switches) | Feature |  | Console test pending |
+| [0026](0026-buttons.md) | Change the buttons | Feature |  | Console test pending |
+| [0027](0027-picture.md) | Picture options | Feature |  | Console test pending |
+| [0028](0028-volume.md) | Volume for each game | Feature |  | Console test pending |
+| [0029](0029-cheats.md) | Cheats | Feature |  | Console test pending |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.

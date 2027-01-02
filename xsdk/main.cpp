@@ -229,6 +229,7 @@ static bool play(char *problem, size_t size)
 		(unsigned)((now_us() - start) / 1000), nBurnFPS / 100.0);
 	bool has_display = true;
 	if (status == STARTED) {
+		menu_played();
 		input_open();
 		BurnRecalcPal();
 		VideoImage image;

@@ -14,6 +14,8 @@
 "Play" = "Play"
 "Favorite" = "Favorite"
 "Favorites" = "Favorites"
+"Recent" = "Recent"
+"Random" = "Random"
 "Letter" = "Letter"
 "Year" = "Year"
 "Rescan" = "Rescan"

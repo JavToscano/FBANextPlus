@@ -13,6 +13,8 @@
 "Play" = "Jugar"
 "Favorite" = "Favorito"
 "Favorites" = "Favoritos"
+"Recent" = "Recientes"
+"Random" = "Al azar"
 "Letter" = "Letra"
 "Year" = "Año"
 "Rescan" = "Releer"

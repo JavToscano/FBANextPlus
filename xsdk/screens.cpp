@@ -348,8 +348,8 @@ static void draw_list(UINT16 *screen)
 
 	const Hint hints[] = { { "A", "Play" }, { "B", "Favorite" }, { "X", "Filters" }, { "Y", "Search" },
 		{ "LB RB", "System" }, { "LT RT", "Page" }, { "< >", menu.choices.value[ROW_SORT] ? "Year" : "Letter" },
-		{ "BACK", "Rescan" }, { "START", "Settings" } };
-	footer(screen, hints, 9);
+		{ "RS", "Random" }, { "BACK", "Rescan" }, { "START", "Settings" } };
+	footer(screen, hints, 10);
 }
 
 static void key_box(UINT16 *screen, INT32 x, INT32 y, INT32 width, const char *label, bool chosen, UINT32 color)

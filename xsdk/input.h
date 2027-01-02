@@ -23,7 +23,8 @@ enum {
 	MENU_X = 1 << 11,
 	MENU_Y = 1 << 12,
 	MENU_START = 1 << 13,
-	MENU_LEAVE = 1 << 14,	// the last
+	MENU_RANDOM = 1 << 14,	// the right stick, pressed in
+	MENU_LEAVE = 1 << 15,	// the last
 };
 // What any of the controllers holds down, for the menu.
 UINT32 input_menu();

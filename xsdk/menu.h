@@ -11,6 +11,8 @@ void menu_close();
 // Lets the player pick a game and makes its driver the active one. False once they press both sticks in, or the display
 // fails.
 bool menu_choose();
+// Puts the game picked first among the recent ones, once it has started.
+void menu_played();
 // Shows the loading screen of the game picked.
 void menu_show_loading();
 // Moves its bar on, as the ROMs are read.

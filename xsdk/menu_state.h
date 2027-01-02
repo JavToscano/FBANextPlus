@@ -110,6 +110,7 @@ extern const INT32 SYSTEMS;
 // The system after "All" that isn't one: the games marked as favorites.
 enum {
 	SYSTEM_FAVORITES = 1,
+	SYSTEM_RECENT = 2,
 };
 extern const char KEYS[];
 

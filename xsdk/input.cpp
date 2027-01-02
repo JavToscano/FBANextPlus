@@ -391,6 +391,7 @@ UINT32 input_menu()
 		{ INPUT_GAMEPAD_X, MENU_X },
 		{ INPUT_GAMEPAD_Y, MENU_Y },
 		{ INPUT_GAMEPAD_START, MENU_START },
+		{ INPUT_GAMEPAD_RIGHT_THUMB, MENU_RANDOM },
 	};
 	UINT32 result = 0;
 	for (UINT32 player = 0; player < MAX_CONTROLLERS; player++) {

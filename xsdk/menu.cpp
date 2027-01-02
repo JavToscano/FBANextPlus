@@ -851,6 +851,70 @@ void menu_loading_progress(UINT32 read, UINT32 total)
 	video_show(screen);
 }
 
+// The game's image as video.c shows it, as large as fits in the cabinet's shape, and darkened.
+static void draw_darkened(const UINT16 *pixels, const VideoImage *image)
+{
+	INT32 width = SKIN_WIDTH, height = SKIN_HEIGHT;
+	if (image->aspect_x * SKIN_HEIGHT < image->aspect_y * SKIN_WIDTH)
+		width = SKIN_HEIGHT * image->aspect_x / image->aspect_y;
+	else
+		height = SKIN_WIDTH * image->aspect_y / image->aspect_x;
+	const INT32 left = (SKIN_WIDTH - width) / 2, top = (SKIN_HEIGHT - height) / 2;
+	memset(screen, 0, sizeof screen);
+	for (INT32 y = 0; y < height; y++)
+		for (INT32 x = 0; x < width; x++) {
+			// A vertical game's image lies on its side.
+			INT32 u = image->vertical ? height - 1 - y : x;
+			INT32 v = image->vertical ? x : y;
+			const INT32 across = image->vertical ? height : width;
+			const INT32 down = image->vertical ? width : height;
+			if (image->flipped) {
+				u = across - 1 - u;
+				v = down - 1 - v;
+			}
+			const UINT16 color = pixels[v * (INT32)image->height / down * (INT32)image->width
+				+ u * (INT32)image->width / across];
+			// A quarter of each of its three.
+			screen[(top + y) * SKIN_WIDTH + left + x] = (color >> 2) & 0x39E7;
+		}
+}
+
+bool menu_pause(const UINT16 *pixels, const VideoImage *image)
+{
+	static UINT16 darkened[SKIN_WIDTH * SKIN_HEIGHT];
+	draw_darkened(pixels, image);
+	memcpy(darkened, screen, sizeof darkened);
+	INT32 choice = 0;
+	UINT32 before = ~0u;
+	bool changed = true;
+	for (;;) {
+		const UINT32 held = input_menu();
+		const UINT32 pressed = held & ~before;
+		before = held;
+		if (pressed & MENU_BACK) {
+			menu_sound_play(MENU_SOUND_BACK);
+			return true;
+		}
+		if (pressed & MENU_ACCEPT) {
+			menu_sound_play(MENU_SOUND_SELECT);
+			return choice == 0;
+		}
+		if (pressed & (MENU_UP | MENU_DOWN)) {
+			choice = !choice;
+			changed = true;
+			menu_sound_play(MENU_SOUND_MOVE);
+		}
+		if (changed) {
+			memcpy(screen, darkened, sizeof screen);
+			draw_pause(screen, choice);
+			changed = false;
+		}
+		// As in menu_choose. Without a display, there's no game to go on with.
+		if (!video_show(screen))
+			return false;
+	}
+}
+
 bool menu_show_problem(const char *problem)
 {
 	draw_problem(screen, loading, problem);

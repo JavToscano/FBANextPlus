@@ -115,6 +115,8 @@ std::string family_names(INT32 flags);
 const char *system_of(UINT32 hardware);
 
 void draw_menu(UINT16 *screen);
+// The pause screen's panel, over what's on screen.
+void draw_pause(UINT16 *screen, INT32 choice);
 
 struct Loading {
 	std::string name;

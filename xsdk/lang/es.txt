@@ -118,7 +118,7 @@
 "[ OK ]" = "[ OK ]"
 "[ NOW ]" = "[ AHORA ]"
 "[ WAIT ]" = "[ ESPERA ]"
-"In a game, press both sticks in to come back to the list" = "Dentro de un juego, presiona los dos sticks para volver a la lista"
+"In a game, press both sticks in to pause" = "Dentro de un juego, presiona los dos sticks para pausar"
 
 # A game that didn't start.
 "LAUNCH ERROR" = "ERROR AL ABRIR"
@@ -142,3 +142,8 @@
 ", and %u more" = ", y %u más"
 "There isn't enough memory" = "No hay suficiente memoria"
 "The emulator couldn't start it" = "El emulador no pudo iniciarlo"
+
+# The pause screen.
+"PAUSED" = "PAUSA"
+"Resume" = "Continuar"
+"Quit to the list" = "Salir a la lista"

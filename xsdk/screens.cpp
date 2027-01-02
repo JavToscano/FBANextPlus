@@ -464,6 +464,21 @@ static void draw_settings(UINT16 *screen)
 	footer(screen, hints, 2);
 }
 
+void draw_pause(UINT16 *screen, INT32 choice)
+{
+	const INT32 width = 480, height = 250, x = (SKIN_WIDTH - width) / 2, y = 220;
+	panel(screen, x, y, width, height, 64);
+	skin_text(screen, FONT_TITLE, x, y + 38, width, ALIGN_CENTRE, WHITE, tr("PAUSED"));
+	static const char *const choices[] = { "Resume", "Quit to the list" };
+	for (INT32 i = 0; i < 2; i++) {
+		row_box(screen, x + 30, y + 88 + i * 70, width - 60, 56, i == choice, true);
+		skin_text(screen, FONT_ROW, x + 30, y + 116 + i * 70, width - 60, ALIGN_CENTRE, i == choice ? ORANGE : WHITE,
+			tr(choices[i]));
+	}
+	static const Hint hints[] = { { "A", "Choose" }, { "B", "Resume" } };
+	footer(screen, hints, 2);
+}
+
 void draw_menu(UINT16 *screen)
 {
 	const UINT32 driver = nBurnDrvActive;
@@ -548,7 +563,7 @@ void draw_loading(UINT16 *screen, const Loading &game, UINT32 read, UINT32 total
 	skin_fill(screen, 0, 648, SKIN_WIDTH, SKIN_HEIGHT - 648, BAND);
 	skin_fill(screen, 0, 648, SKIN_WIDTH, 2, LINE);
 	skin_text(screen, FONT_TEXT, 0, FOOTER, SKIN_WIDTH, ALIGN_CENTRE, GREY,
-		tr("In a game, press both sticks in to come back to the list"));
+		tr("In a game, press both sticks in to pause"));
 }
 
 void draw_problem(UINT16 *screen, const Loading &game, const char *problem)

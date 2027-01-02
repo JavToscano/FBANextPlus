@@ -74,6 +74,11 @@ void PsndNewFrame()
 
 INT32 PsndSyncZ80(INT32 nCycles)
 {
+	// A cheat writes between frames, with no Z80 open to catch up.
+	if (ZetGetActive() < 0) {
+		return 0;
+	}
+
 	while (nSyncNext < nCycles) {
 		PsmUpdate(nSyncNext * nBurnSoundLen / nCpsZ80Cycles);
 		ZetRun(nSyncNext - ZetTotalCycles());

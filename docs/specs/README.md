@@ -1,7 +1,8 @@
 # Specs
 
 Work found by reviewing FBANextPlus on 1 January 2027, at `38c8712`: every file of `xsdk`, and 2,896 games run for 600
-frames each with the core built for both byte orders. None of it ran on a console.
+frames each with the core built for both byte orders. None of it ran on a console. 0015 and later are features asked
+for afterwards.
 
 Each spec is one pull request, unless it says otherwise. Change its status here in that pull request.
 
@@ -21,6 +22,11 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0012](0012-frame-skipping.md) | Keep the speed of games that are too slow | Performance | | To do |
 | [0013](0013-second-thread.md) | Draw and play sound on another core | Performance | 0012 | To do |
 | [0014](0014-save-folders.md) | Keep scores and settings without preparing folders | Bug, ours | | To do |
+| [0015](0015-pause.md) | Pause a game | Feature | | To do |
+| [0016](0016-favorites.md) | Favorite games | Feature | | To do |
+| [0017](0017-search-filters.md) | Filters in the search | Feature | | To do |
+| [0018](0018-save-states.md) | Save states | Feature | 0001, 0015 | To do |
+| [0019](0019-updates.md) | Updates from GitHub releases | Feature | A published release | To do |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.
@@ -31,6 +37,7 @@ checked.
 2. 0001, which the core's fixes are checked with.
 3. 0006 and 0007, then 0008 to 0010, by number of games.
 4. 0014, 0011, 0012 and 0013.
+5. 0016 and 0017, which only touch the menu, then 0015, 0018 and 0019.
 
 0002 to 0005 and 0011 to 0014 touch `main.cpp`, `input.cpp` or `menu.cpp`, as the new menu in `feat/modern-menu` does.
 Start them from `main` once it's merged. Line numbers are those of `38c8712`.

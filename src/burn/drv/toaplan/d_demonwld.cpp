@@ -672,8 +672,8 @@ static void map_hack(INT32 hack_off)
 	hack_off -= cpy_off;
 	hack_off += 0x40000;
 
-	*((UINT16*)(Drv68KROM + hack_off + 0)) = 0x4e71;
-	*((UINT16*)(Drv68KROM + hack_off + 8)) = 0x600a;
+	*((UINT16*)(Drv68KROM + hack_off + 0)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+	*((UINT16*)(Drv68KROM + hack_off + 8)) = BURN_ENDIAN_SWAP_INT16(0x600a);
 
 	SekOpen(0);
 	SekMapMemory(Drv68KROM + 0x40000, cpy_off, cpy_off + 0x3ff, SM_FETCH);

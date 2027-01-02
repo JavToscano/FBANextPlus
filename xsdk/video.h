@@ -24,6 +24,8 @@ typedef struct {
 bool video_open(const VideoImage *image);
 // Shows one image. Waits for the display, which sets the game's pace.
 bool video_show(const uint16_t *pixels);
+// The time the last video_show took, without its wait for the display.
+uint32_t video_work_us(void);
 // Refreshes that had no new image to show.
 uint32_t video_missed(void);
 void video_close(void);

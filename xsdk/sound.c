@@ -12,6 +12,8 @@ enum {
 	// Samples waiting, on average, when the next image's sound arrives: 25 ms, which with the core's own time has the
 	// sound heard as its image shows, two refreshes after it's made (video.c). It covers one late image too.
 	TARGET_SAMPLES = 1200,
+	// About 10 ms: a refresh has been missed, or nearly.
+	LOW_SAMPLES = 500,
 	PENDING_SAMPLES = 4096,
 	MOST_IMAGE_SAMPLES = 4096,
 	// Samples of the last image that the curve through four needs to go on into this one.
@@ -29,6 +31,7 @@ static float pending[PENDING_SAMPLES][2];
 static uint32_t pending_count;
 static uint32_t queued_frames;
 static uint32_t gaps;
+static uint32_t arrival_level;
 static float smooth_level;
 // This image's samples, after the last image's final ones.
 static float input[KEPT_SAMPLES + MOST_IMAGE_SAMPLES][2];
@@ -49,6 +52,7 @@ bool sound_open(uint32_t made_samples, uint32_t played_samples)
 	pending_count = 0;
 	queued_frames = 0;
 	gaps = 0;
+	arrival_level = TARGET_SAMPLES;
 	image_samples = made_samples;
 	normal_step = (float)made_samples / (float)played_samples;
 	smooth_level = TARGET_SAMPLES;
@@ -109,6 +113,8 @@ void sound_play(const int16_t *samples)
 	if (!is_open)
 		return;
 	uint32_t level = waiting_samples();
+	// Nothing waits before the first image.
+	arrival_level = queued_frames ? level : TARGET_SAMPLES;
 	if (level < XSDK_AUDIO_FRAME_SAMPLES) {
 		// It ran out, or is starting: wait with silence for a full cushion, rather than crackle until it's back.
 		gaps += queued_frames != 0;
@@ -140,6 +146,11 @@ void sound_play(const int16_t *samples)
 	position -= image_samples;
 	memmove(input, input[image_samples], KEPT_SAMPLES * sizeof input[0]);
 	queue_pending();
+}
+
+bool sound_is_low(void)
+{
+	return is_open && arrival_level < LOW_SAMPLES;
 }
 
 uint32_t sound_gaps(void)

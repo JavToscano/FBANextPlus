@@ -17,6 +17,8 @@ enum {
 bool sound_open(uint32_t made_samples, uint32_t played_samples);
 // Plays one image's sound, pairs of left and right. Never waits.
 void sound_play(const int16_t *samples);
+// Whether so little was waiting when the last image's sound arrived that the next image shouldn't take time to draw.
+bool sound_is_low(void);
 // Silences heard because the next sound was late.
 uint32_t sound_gaps(void);
 void sound_close(void);

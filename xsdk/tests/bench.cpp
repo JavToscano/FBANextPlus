@@ -41,6 +41,8 @@ static size_t line_length;
 static const char *stage = "roms";
 static volatile int frame;
 static UINT32 frames = 600;
+// Draws only one frame in four, as the program does when it falls behind.
+static bool skipping;
 static const char *picture_folder;
 static int results;	// where the lines go: the bench's own output
 
@@ -307,7 +309,7 @@ static void run_game()
 			*buttons[i].value = pressed(buttons[i].name);
 		for (size_t i = 0; i < switches.size(); i++)
 			*switches[i].value = (*switches[i].value & ~switches[i].mask) | (switches[i].setting & switches[i].mask);
-		pBurnDraw = (UINT8 *)image;
+		pBurnDraw = skipping && frame % 4 != 3 ? NULL : (UINT8 *)image;
 		pBurnSoundOut = sound;
 		const double start = now();
 		BurnDrvFrame();
@@ -364,12 +366,13 @@ int main(int argc, char **argv)
 	int jobs = 1;
 	bool guarding = false;
 	int option;
-	while ((option = getopt(argc, argv, "f:j:gp:")) != -1) {
+	while ((option = getopt(argc, argv, "f:j:gp:s")) != -1) {
 		switch (option) {
 			case 'f': frames = atoi(optarg); break;
 			case 'j': jobs = atoi(optarg); break;
 			case 'g': guarding = true; guard_blocks(); break;
 			case 'p': picture_folder = optarg; break;
+			case 's': skipping = true; break;
 			default: return 2;
 		}
 	}

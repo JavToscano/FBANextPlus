@@ -22,14 +22,24 @@ enum {
 	// Games this close to the display's rate show an image on every refresh, for smoothness.
 	RATE_MARGIN = 50,
 	LOG_FRAMES = 600,
+	// So that the image keeps moving.
+	MOST_SKIPPED_IN_A_ROW = 3,
 };
 
-// Time spent, in microseconds, since it was last reported.
-struct Timing {
-	UINT32 frames;
-	UINT64 began;
-	UINT64 core;
+// A part of each frame's time, in microseconds.
+struct Part {
+	UINT32 count;
+	UINT64 total;
 	UINT64 slowest;
+};
+
+// Time spent since it was last reported.
+struct Timing {
+	UINT64 began;
+	Part drawn;		// the core's, for frames drawn
+	Part skipped;	// and for the rest
+	Part show;		// without the wait for the display
+	Part sound;
 };
 
 static UINT64 now_us()
@@ -39,25 +49,38 @@ static UINT64 now_us()
 	return (UINT64)now.tv_sec * 1000000 + now.tv_nsec / 1000;
 }
 
-static void add_frame(Timing *timing, UINT64 core)
+static void add_time(Part *part, UINT64 time)
 {
-	timing->frames++;
-	timing->core += core;
-	if (core > timing->slowest)
-		timing->slowest = core;
+	part->count++;
+	part->total += time;
+	if (time > part->slowest)
+		part->slowest = time;
 }
 
-static void describe(const Timing *timing, UINT64 now, char *text, size_t size)
+static double average_ms(const Part *part)
 {
-	snprintf(text, size, "%.1f fps, core %.2f ms, slowest %.2f ms",
-		timing->frames * 1000000.0 / (double)(now - timing->began), timing->core / 1000.0 / timing->frames,
-		timing->slowest / 1000.0);
+	return part->count ? part->total / 1000.0 / part->count : 0.0;
 }
 
 static void restart(Timing *timing, UINT64 now)
 {
 	memset(timing, 0, sizeof *timing);
 	timing->began = now;
+}
+
+static void report(Timing *timing)
+{
+	const UINT64 now = now_us();
+	const UINT32 frames = timing->drawn.count + timing->skipped.count;
+	if (frames == 0)
+		return;
+	xsdk_log_write("speed: %.1f fps, core %.2f ms, slowest %.2f ms, %u frames skipped at %.2f ms, slowest %.2f ms",
+		frames * 1000000.0 / (double)(now - timing->began), average_ms(&timing->drawn), timing->drawn.slowest / 1000.0,
+		(unsigned)timing->skipped.count, average_ms(&timing->skipped), timing->skipped.slowest / 1000.0);
+	xsdk_log_write("speed: show %.2f ms, slowest %.2f ms, sound %.2f ms, slowest %.2f ms, %u refreshes missed, "
+		"%u sound gaps", average_ms(&timing->show), timing->show.slowest / 1000.0, average_ms(&timing->sound),
+		timing->sound.slowest / 1000.0, (unsigned)video_missed(), (unsigned)sound_gaps());
+	restart(timing, now);
 }
 
 static UINT32 __cdecl color_r5g6b5(INT32 r, INT32 g, INT32 b, INT32)
@@ -84,30 +107,36 @@ static void run(UINT16 *pixels)
 	double due = 0.0;
 	Timing log;
 	restart(&log, now_us());
+	UINT32 skipped_in_a_row = 0;
 	while (input_read()) {
+		bool drawn = false;
+		bool skipped = false;
 		for (due += images_per_refresh; due >= 1.0; due -= 1.0) {
+			// Behind, the sound is running out: a frame that isn't drawn takes less time, and is followed at once.
+			const bool skip = skipped_in_a_row < MOST_SKIPPED_IN_A_ROW && sound_is_low();
+			skipped_in_a_row = skip ? skipped_in_a_row + 1 : 0;
+			(skip ? skipped : drawn) = true;
 			const UINT64 start = now_us();
-			pBurnDraw = (UINT8 *)pixels;
+			pBurnDraw = skip ? NULL : (UINT8 *)pixels;
 			pBurnSoundOut = sound;
 			// Games without emulated sound never write it, and what's left from another would buzz.
 			memset(sound, 0, nBurnSoundLen * 2 * sizeof *sound);
 			BurnDrvFrame();
-			const UINT64 core = now_us() - start;
+			const UINT64 core = now_us();
 			sound_play(sound);
-			add_frame(&log, core);
+			add_time(skip ? &log.skipped : &log.drawn, core - start);
+			add_time(&log.sound, now_us() - core);
 		}
-		if (!video_show(pixels))
-			return;
-
-		const UINT64 now = now_us();
-		if (log.frames >= LOG_FRAMES) {
-			char line[128];
-			describe(&log, now, line, sizeof line);
-			xsdk_log_write("speed: %s, %u refreshes missed, %u sound gaps", line,
-				(unsigned)video_missed(), (unsigned)sound_gaps());
-			restart(&log, now);
+		// With nothing new to show, there's no waiting for the display either.
+		if (drawn || !skipped) {
+			if (!video_show(pixels))
+				return;
+			add_time(&log.show, video_work_us());
 		}
+		if (log.drawn.count + log.skipped.count >= LOG_FRAMES)
+			report(&log);
 	}
+	report(&log);
 }
 
 enum Start {

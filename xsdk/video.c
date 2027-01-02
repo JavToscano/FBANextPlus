@@ -2,6 +2,7 @@
 #include "video.h"
 
 #include <string.h>
+#include <time.h>
 
 #include "fba_video_shaders.h"
 #include "xsdk/gpu.h"
@@ -38,6 +39,7 @@ static uint32_t screen_width;
 static uint32_t screen_height;
 static uint32_t row_bytes;
 static uint32_t frame;
+static uint32_t work_us;
 
 static bool worked(const char *call, NTSTATUS status)
 {
@@ -117,11 +119,19 @@ bool video_open(const VideoImage *image)
 	return make_rectangle(image);
 }
 
+static uint64_t now_us(void)
+{
+	struct timespec now;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	return (uint64_t)now.tv_sec * 1000000 + now.tv_nsec / 1000;
+}
+
 bool video_show(const uint16_t *pixels)
 {
 	uint32_t address;
 	if (!worked("xsdk_present_begin", xsdk_present_begin(&address, BEGIN_TIMEOUT_MS)))
 		return false;
+	const uint64_t start = now_us();
 	XsdkTexture *const texture = &textures[frame++ % BUFFERS];
 	xsdk_texture_upload(texture, 0, pixels, row_bytes);
 	xsdk_gpu_invalidate(texture->address, texture->size_bytes);
@@ -135,7 +145,13 @@ bool video_show(const uint16_t *pixels)
 	xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, CORNERS);
 	xsdk_gpu_resolve(address, screen_width, screen_height, BLACK);
 	xsdk_present_end();
+	work_us = (uint32_t)(now_us() - start);
 	return true;
+}
+
+uint32_t video_work_us(void)
+{
+	return work_us;
 }
 
 uint32_t video_missed(void)

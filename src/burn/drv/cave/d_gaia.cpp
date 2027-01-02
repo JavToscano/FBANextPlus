@@ -6,6 +6,13 @@
 
 static UINT8 DrvJoy1[16] = {0, };
 static UINT8 DrvJoy2[16] = {0, };
+// The switches are the bytes of 16-bit values.
+#ifdef LSB_FIRST
+#define DIP_BYTE(n)	(n)
+#else
+#define DIP_BYTE(n)	((n) ^ 1)
+#endif
+
 static UINT16 DrvInput[3] = {0, };
 
 static UINT8 *Mem = NULL, *MemEnd = NULL;
@@ -57,8 +64,8 @@ static struct BurnInputInfo gaiaInputList[] = {
 	{"Diagnostics",	BIT_DIGITAL,	DrvJoy2 +  2,	"diag"},
 	{"Service",		BIT_DIGITAL,	DrvJoy2 +  3,	"service"},
 
-	{"DIP A",		BIT_DIPSWITCH,	(UINT8*)(DrvInput + 2) + 0,	"dip"},
-	{"DIP B",		BIT_DIPSWITCH,	(UINT8*)(DrvInput + 2) + 1,	"dip"},
+	{"DIP A",		BIT_DIPSWITCH,	(UINT8*)(DrvInput + 2) + DIP_BYTE(0),	"dip"},
+	{"DIP B",		BIT_DIPSWITCH,	(UINT8*)(DrvInput + 2) + DIP_BYTE(1),	"dip"},
 };
 
 STDINPUTINFO(gaia)

@@ -109,7 +109,7 @@ const char KEYS[] = "1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM.";
 
 Menu menu;
 static INT32 per_system[sizeof systems / sizeof systems[0]];
-static UINT16 screen[SKIN_WIDTH * SKIN_HEIGHT];
+static UINT16 screen[SKIN_WIDTH * SKIN_HEIGHT] VIDEO_ALIGNED;
 static Loading loading;
 static UINT32 loading_read;
 static UINT32 loading_drawn_ms;

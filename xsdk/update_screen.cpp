@@ -15,6 +15,7 @@
 #include "video.h"
 #include "xsdk/xam.h"
 #include "xsdk/kernel.h"
+#include "xsdk/thread.h"
 extern "C" {
 #include "xsdk/log.h"
 }
@@ -34,7 +35,7 @@ static UpdateResult result;
 static Release release;
 static bool downloading;
 
-static UINT16 screen[SKIN_WIDTH * SKIN_HEIGHT];
+static UINT16 screen[SKIN_WIDTH * SKIN_HEIGHT] VIDEO_ALIGNED;
 
 static bool cancel_asked(uint32_t so_far)
 {
@@ -47,6 +48,9 @@ static bool cancel_asked(uint32_t so_far)
 
 static void *work(void *)
 {
+	// A thread starts on its maker's hardware thread. 4 is on another core, so TLS's sums don't take the screen's time,
+	// and the threads curl makes follow it.
+	xsdk_thread_move(4);
 	const UpdateResult did = downloading
 		? update_download(FBANEXTPLUS_VERSION, release, PART, cancel_asked)
 		: update_latest(FBANEXTPLUS_VERSION, &release, cancel_asked);

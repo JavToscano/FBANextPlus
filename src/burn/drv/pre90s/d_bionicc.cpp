@@ -141,7 +141,7 @@ static void bionicc_palette_write(INT32 offset)
 	offset >>= 1;
 
 	INT32 r, g, b, bright;
-	INT32 data =  *((UINT16*)(DrvPalRAM + (offset << 1)));
+	INT32 data =  BURN_ENDIAN_SWAP_INT16(*((UINT16*)(DrvPalRAM + (offset << 1))));
 
 	bright = (data&0x0f);
 
@@ -188,7 +188,7 @@ void __fastcall bionicc_write_word(UINT32 address, UINT16 data)
 	if ((address & 0xfffff800) == 0xff8000) {
 		address &= 0x7ff;
 
-		*((UINT16*)(DrvPalRAM + address)) = data;
+		*((UINT16*)(DrvPalRAM + address)) = BURN_ENDIAN_SWAP_INT16(data);
 
 		bionicc_palette_write(address);
 
@@ -215,9 +215,9 @@ void __fastcall bionicc_write_word(UINT32 address, UINT16 data)
 
 		case 0xfe801a:
 			UINT16 *inp = (UINT16*)(Drv68KRAM1 + 0x3ffa);
-			inp[0] = (DrvInputs[0] >> 4) ^ 0x0f;
-			inp[1] = DrvInputs[2] ^ 0xff;
-			inp[2] = DrvInputs[1] ^ 0xff;
+			inp[0] = BURN_ENDIAN_SWAP_INT16((DrvInputs[0] >> 4) ^ 0x0f);
+			inp[1] = BURN_ENDIAN_SWAP_INT16(DrvInputs[2] ^ 0xff);
+			inp[2] = BURN_ENDIAN_SWAP_INT16(DrvInputs[1] ^ 0xff);
 			return;
 	}
 }
@@ -488,8 +488,8 @@ static void draw_foreground(INT32 priority)
 		if (sx < -15 || sx > 255 || sy < 1 || sy > 239) continue;
 		sy -= 16;
 
-		INT32 attr  = vidram[(offs << 1) | 1];
-		INT32 code  = (vidram[offs << 1] & 0xff) | ((attr & 0x07) << 8);
+		INT32 attr  = BURN_ENDIAN_SWAP_INT16(vidram[(offs << 1) | 1]);
+		INT32 code  = (BURN_ENDIAN_SWAP_INT16(vidram[offs << 1]) & 0xff) | ((attr & 0x07) << 8);
 		INT32 color = (attr & 0x18) >> 3;
 		INT32 flipx = attr & 0x80;
 		INT32 flipy = attr & 0x40;
@@ -551,8 +551,8 @@ static INT32 DrvDraw()
 			if (sy < 9 || sy > 239 || sx < -7 || sx > 255) continue;
 			sy -= 16;
 
-			INT32 attr  = vidram[(offs << 1) | 1];
-			INT32 code  = (vidram[offs << 1] & 0xff) | ((attr & 0x07) << 8);
+			INT32 attr  = BURN_ENDIAN_SWAP_INT16(vidram[(offs << 1) | 1]);
+			INT32 code  = (BURN_ENDIAN_SWAP_INT16(vidram[offs << 1]) & 0xff) | ((attr & 0x07) << 8);
 			INT32 color = (attr & 0x18) >> 3;
 			INT32 flipx = attr & 0x80;
 			INT32 flipy = attr & 0x40;
@@ -582,15 +582,15 @@ static INT32 DrvDraw()
 	
 		for (INT32 offs = (0x500-8)/2; offs >= 0; offs -= 4)
 		{
-			INT32 code = vidram[offs] & 0x7ff;
+			INT32 code = BURN_ENDIAN_SWAP_INT16(vidram[offs]) & 0x7ff;
 
 			if (code != 0x7ff)
 			{
-				INT32 attr = vidram[offs+1];
+				INT32 attr = BURN_ENDIAN_SWAP_INT16(vidram[offs+1]);
 				INT32 color = (attr&0x3C)>>2;
 				INT32 flipx = attr & 0x02;
-				INT32 sx = (INT16)vidram[offs+3];
-				INT32 sy = (INT16)vidram[offs+2];
+				INT32 sx = (INT16)BURN_ENDIAN_SWAP_INT16(vidram[offs+3]);
+				INT32 sy = (INT16)BURN_ENDIAN_SWAP_INT16(vidram[offs+2]);
 				if(sy>512-16) sy-=512;
 
 				if (sx < -15 || sx > 255 || sy < 1 || sy > 239) continue;
@@ -620,8 +620,8 @@ static INT32 DrvDraw()
 			sy -= 16;
 			if (sy < 0 || sy > 223) continue;
 
-			INT32 attr  = vidram[offs + 0x400];
-			INT32 code  = (vidram[offs] & 0xff) | ((attr & 0xc0) << 2);
+			INT32 attr  = BURN_ENDIAN_SWAP_INT16(vidram[offs + 0x400]);
+			INT32 code  = (BURN_ENDIAN_SWAP_INT16(vidram[offs]) & 0xff) | ((attr & 0xc0) << 2);
 			INT32 color = attr & 0x3f;
 
 			Render8x8Tile_Mask(pTransDraw, code, sx, sy, color, 2, 3, 0x300, DrvGfxROM0);

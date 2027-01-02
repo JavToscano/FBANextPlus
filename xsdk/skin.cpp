@@ -9,7 +9,11 @@ extern "C" const UINT8 skin_data[];
 enum {
 	FIRST_CHARACTER = 32,
 	LAST_CHARACTER = 126,
-	CHARACTERS = LAST_CHARACTER - FIRST_CHARACTER + 1,
+	// Then Latin-1's, from a no-break space on.
+	FIRST_LATIN = 160,
+	LAST_LATIN = 255,
+	ASCII_CHARACTERS = LAST_CHARACTER - FIRST_CHARACTER + 1,
+	CHARACTERS = ASCII_CHARACTERS + LAST_LATIN - FIRST_LATIN + 1,
 	ADVANCE_PARTS = 16,
 };
 
@@ -205,17 +209,30 @@ void skin_image(UINT16 *screen, INT32 image, INT32 x, INT32 y)
 					(UINT32)pixel[1] << 16 | (UINT32)pixel[2] << 8 | pixel[3], pixel[0]);
 }
 
-static const Glyph *find_glyph(INT32 font, char character)
+// The next character of UTF-8 text. One outside Latin-1, or a byte out of place, is a question mark.
+static const Glyph *next_glyph(INT32 font, const char **text)
 {
-	const UINT8 code = (UINT8)character;
-	return fonts[font].glyphs[(code < FIRST_CHARACTER || code > LAST_CHARACTER ? '?' : code) - FIRST_CHARACTER];
+	const UINT8 *at = (const UINT8 *)*text;
+	UINT32 code = *at++;
+	if (code >= 0x80) {
+		code = (code == 0xC2 || code == 0xC3) && (*at & 0xC0) == 0x80 ? (code & 3) << 6 | (*at & 0x3F) : '?';
+		while ((*at & 0xC0) == 0x80)
+			at++;
+	}
+	*text = (const char *)at;
+	INT32 index = '?' - FIRST_CHARACTER;
+	if (code >= FIRST_CHARACTER && code <= LAST_CHARACTER)
+		index = code - FIRST_CHARACTER;
+	else if (code >= FIRST_LATIN && code <= LAST_LATIN)
+		index = ASCII_CHARACTERS + code - FIRST_LATIN;
+	return fonts[font].glyphs[index];
 }
 
 static INT32 parts_of(INT32 font, const char *text)
 {
 	INT32 parts = 0;
-	for (; *text; text++)
-		parts += find_glyph(font, *text)->advance;
+	while (*text)
+		parts += next_glyph(font, &text)->advance;
 	return parts;
 }
 
@@ -236,6 +253,9 @@ INT32 skin_text(UINT16 *screen, INT32 font, INT32 x, INT32 middle, INT32 width, 
 		if (length > sizeof line - 4)
 			length = sizeof line - 4;
 		do {
+			// Not between a character's bytes.
+			while (length && (line[length] & 0xC0) == 0x80)
+				length--;
 			line[length] = '\0';
 			parts = parts_of(font, line) + dots;
 		} while (parts > width * ADVANCE_PARTS && length-- > 0);
@@ -245,8 +265,8 @@ INT32 skin_text(UINT16 *screen, INT32 font, INT32 x, INT32 middle, INT32 width, 
 	if (align != ALIGN_LEFT)
 		start += (width * ADVANCE_PARTS - parts) / (align == ALIGN_CENTRE ? 2 : 1);
 	const INT32 baseline = middle + (fonts[font].capital + 1) / 2;
-	for (const char *c = line; *c; c++) {
-		const Glyph *glyph = find_glyph(font, *c);
+	for (const char *c = line; *c;) {
+		const Glyph *glyph = next_glyph(font, &c);
 		const UINT8 *coverage = (const UINT8 *)(glyph + 1);
 		const INT32 left = start / ADVANCE_PARTS + glyph->left;
 		const INT32 top = baseline + glyph->top;

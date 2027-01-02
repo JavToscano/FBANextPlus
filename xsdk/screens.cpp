@@ -1,5 +1,6 @@
 // The menu's screens, on a grid of 1280 x 720 that keeps to a television's safe area.
 #include "burnint.h"
+#include "lang.h"
 #include "menu_state.h"
 #include "roms.h"
 #include "skin.h"
@@ -49,7 +50,14 @@ static std::string number(INT32 value)
 static std::string upper(std::string text)
 {
 	for (size_t i = 0; i < text.size(); i++)
-		text[i] = (char)toupper((UINT8)text[i]);
+		// Latin-1's small letters are two bytes in UTF-8, the second 32 above its capital's. Not the division sign.
+		if ((UINT8)text[i] == 0xC3 && i + 1 < text.size()) {
+			const UINT8 second = (UINT8)text[++i];
+			if (second >= 0xA0 && second <= 0xBE && second != 0xB7)
+				text[i] = (char)(second - 0x20);
+		} else {
+			text[i] = (char)toupper((UINT8)text[i]);
+		}
 	return text;
 }
 
@@ -97,7 +105,7 @@ static void footer(UINT16 *screen, const Hint *hints, INT32 count)
 		snprintf(buttons, sizeof buttons, "%s", hints[i].button);
 		for (char *button = strtok(buttons, " "); button; button = strtok(NULL, " "))
 			total += button_width(button) + 6;
-		total += 4 + skin_measure(FONT_TEXT, hints[i].does) + 28;
+		total += 4 + skin_measure(FONT_TEXT, tr(hints[i].does)) + 28;
 	}
 	INT32 x = (SKIN_WIDTH - total) / 2;
 	for (INT32 i = 0; i < count; i++) {
@@ -108,7 +116,7 @@ static void footer(UINT16 *screen, const Hint *hints, INT32 count)
 			x += button_width(button) + 6;
 		}
 		x += 4;
-		x += skin_text(screen, FONT_TEXT, x, FOOTER, 260, ALIGN_LEFT, WHITE, hints[i].does) + 28;
+		x += skin_text(screen, FONT_TEXT, x, FOOTER, 260, ALIGN_LEFT, WHITE, tr(hints[i].does)) + 28;
 	}
 }
 
@@ -191,7 +199,7 @@ static void system_tabs(UINT16 *screen)
 	INT32 x = RIGHT - button_width("RB");
 	draw_button(screen, x, 50, "RB");
 	for (INT32 i = first + tabs - 1; i >= first; i--) {
-		const std::string name = upper(systems[with_games[i]].name);
+		const std::string name = upper(system_name(with_games[i]));
 		const INT32 width = skin_measure(FONT_TEXT, name.c_str()) + 28;
 		const bool chosen = i == current;
 		x -= width + 10;
@@ -217,15 +225,15 @@ static void picture(UINT16 *screen, INT32 x, const char *label, bool has, const 
 		for (INT32 y = 226; y < 226 + PICTURE_HEIGHT; y += 3)
 			skin_fill(screen, x + 6, y, PICTURE_WIDTH, 1, 0x000000, 50);
 	} else {
-		skin_text(screen, FONT_ROW, x, 322, PICTURE_WIDTH + 12, ALIGN_CENTRE, GREY, "No picture");
+		skin_text(screen, FONT_ROW, x, 322, PICTURE_WIDTH + 12, ALIGN_CENTRE, GREY, tr("No picture"));
 	}
-	skin_text(screen, FONT_SMALL, x, 443, width, ALIGN_CENTRE, GREY, label);
+	skin_text(screen, FONT_SMALL, x, 443, width, ALIGN_CENTRE, GREY, tr(label));
 }
 
 static void fact(UINT16 *screen, INT32 x, INT32 y, INT32 width, const char *label, const std::string &text)
 {
 	const std::string value = upper(text);
-	const INT32 used = skin_text(screen, FONT_SMALL, x, y, width, ALIGN_LEFT, GREY, label);
+	const INT32 used = skin_text(screen, FONT_SMALL, x, y, width, ALIGN_LEFT, GREY, tr(label));
 	skin_text(screen, FONT_SMALL, x + used + 6, y, width - used - 6, ALIGN_LEFT, WHITE,
 		value.empty() ? "-" : value.c_str());
 }
@@ -242,7 +250,7 @@ static void draw_game(UINT16 *screen)
 	const std::string parent = text_of(DRV_PARENT);
 	const bool clone = (BurnDrvGetFlags() & BDF_CLONE) != 0;
 	const INT32 system = badge(screen, RIGHT - 16, 164, upper(system_of(BurnDrvGetHardwareCode())).c_str(), CYAN, PANEL);
-	const INT32 kind = badge(screen, RIGHT - 16, 195, clone ? "CLONE" : "PARENT ROM", clone ? ORANGE : GREEN,
+	const INT32 kind = badge(screen, RIGHT - 16, 195, tr(clone ? "CLONE" : "PARENT ROM"), clone ? ORANGE : GREEN,
 		clone ? ORANGE_DARK : GREEN_DARK);
 	const std::string full = text_of(DRV_FULLNAME);
 	const INT32 room = system - x - 34;
@@ -261,13 +269,13 @@ static void draw_game(UINT16 *screen)
 	snprintf(players, sizeof players, "%dP", (int)BurnDrvGetMaxPlayers());
 	fact(screen, second, 484, 238, "YEAR:", text_of(DRV_DATE));
 	fact(screen, second, 512, 238, "PLAYERS:", players);
-	fact(screen, second, 540, 238, "CLONE OF:", clone ? parent : "None");
+	fact(screen, second, 540, 238, "CLONE OF:", clone ? parent : tr("None"));
 
 	INT32 width = 0, height = 0;
 	BurnDrvGetFullSize(&width, &height);
 	char screen_size[48];
 	snprintf(screen_size, sizeof screen_size, "%s %dx%d",
-		BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL ? "Vertical" : "Horizontal", (int)width, (int)height);
+		tr(BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL ? "Vertical" : "Horizontal"), (int)width, (int)height);
 	const std::string note = text_of(DRV_COMMENT);
 	skin_box(screen, x + 14, 562, RIGHT - x - 28, 58, 6, BACKGROUND, LINE, 2);
 	fact(screen, x + 28, 579, RIGHT - x - 56, "SCREEN:", screen_size);
@@ -279,20 +287,20 @@ static void draw_list(UINT16 *screen)
 	background(screen);
 	system_tabs(screen);
 	const INT32 set = menu.choices.value[ROW_SYSTEM];
-	std::string total = number((INT32)menu.games.size()) + " GAMES";
+	std::string total = number((INT32)menu.games.size()) + " " + tr("GAMES");
 	if (set)
-		total += "  |  " + upper(systems[set].name) + ": " + number(system_games(set));
+		total += "  |  " + upper(system_name(set)) + ": " + number(system_games(set));
 	skin_text(screen, FONT_SMALL, RIGHT - 400, 90, 400, ALIGN_RIGHT, GREY, total.c_str());
 
 	panel(screen, LEFT, 140, 566, 492, 42);
 	const INT32 count = (INT32)menu.shown.size();
 	char head[96];
-	snprintf(head, sizeof head, "%s  |  %s  (%d/%d)", upper(systems[set].name).c_str(),
+	snprintf(head, sizeof head, "%s  |  %s  (%d/%d)", upper(system_name(set)).c_str(),
 		option_name(ROW_SORT, menu.choices.value[ROW_SORT]), count ? (int)menu.selected + 1 : 0, (int)count);
 	skin_text(screen, FONT_TEXT, LEFT + 20, 162, 530, ALIGN_LEFT, GREY, head);
 	if (!count)
 		skin_text(screen, FONT_ROW, LEFT, 300, 566, ALIGN_CENTRE, GREY,
-			menu.games.empty() ? "No games in the roms folder" : "No games match the filters");
+			tr(menu.games.empty() ? "No games in the roms folder" : "No games match the filters"));
 	for (INT32 row = 0; row < LIST_ROWS && menu.first_row + row < count; row++) {
 		const INT32 at = menu.first_row + row;
 		const INT32 y = 192 + row * 48;
@@ -309,8 +317,8 @@ static void draw_list(UINT16 *screen)
 	draw_game(screen);
 
 	static const Hint hints[] = { { "A", "Play" }, { "X", "Filters" }, { "Y", "Search" }, { "LB RB", "System" },
-		{ "LT RT", "Page" }, { "BACK", "Rescan ROMs" } };
-	footer(screen, hints, 6);
+		{ "LT RT", "Page" }, { "BACK", "Rescan ROMs" }, { "START", "Settings" } };
+	footer(screen, hints, 7);
 }
 
 static void key_box(UINT16 *screen, INT32 x, INT32 y, INT32 width, const char *label, bool chosen, UINT32 color)
@@ -323,7 +331,7 @@ static void key_box(UINT16 *screen, INT32 x, INT32 y, INT32 width, const char *l
 static void draw_search(UINT16 *screen)
 {
 	background(screen);
-	skin_text(screen, FONT_TITLE, RIGHT - 500, 56, 500, ALIGN_RIGHT, WHITE, "SEARCH");
+	skin_text(screen, FONT_TITLE, RIGHT - 500, 56, 500, ALIGN_RIGHT, WHITE, tr("SEARCH"));
 
 	panel(screen, LEFT, 132, 528, 500, 0);
 	skin_ring(screen, LEFT + 17, 149, 494, 70, 11, CYAN, 2, 90);
@@ -338,24 +346,25 @@ static void draw_search(UINT16 *screen)
 	for (INT32 i = 0; i <= DELETE_KEY; i++) {
 		const char letter[2] = { i == DELETE_KEY ? '\0' : KEYS[i], '\0' };
 		key_box(screen, LEFT + 20 + (i % KEY_COLUMNS) * 49, 236 + (i / KEY_COLUMNS) * 58, i == DELETE_KEY ? 92 : 43,
-			i == DELETE_KEY ? "DEL" : letter, keys && menu.key == i, WHITE);
+			i == DELETE_KEY ? tr("DEL") : letter, keys && menu.key == i, WHITE);
 	}
 	static const char *const wide[WIDE_KEYS] = { "SPACE", "CLEAR", "DONE" };
 	for (INT32 i = 0; i < WIDE_KEYS; i++)
-		key_box(screen, LEFT + 20 + i * 165, 478, 156, wide[i], keys && menu.key == KEY_COLUMNS * LETTER_ROWS + i,
+		key_box(screen, LEFT + 20 + i * 165, 478, 156, tr(wide[i]), keys && menu.key == KEY_COLUMNS * LETTER_ROWS + i,
 			i == WIDE_KEYS - 1 ? GREEN : WHITE);
-	skin_text(screen, FONT_SMALL, LEFT + 20, 570, 488, ALIGN_CENTRE, GREY, "Looks in every system, for titles,");
-	skin_text(screen, FONT_SMALL, LEFT + 20, 594, 488, ALIGN_CENTRE, GREY, "ROM names and makers.");
+	skin_text(screen, FONT_SMALL, LEFT + 20, 570, 488, ALIGN_CENTRE, GREY, tr("Looks in every system, for titles,"));
+	skin_text(screen, FONT_SMALL, LEFT + 20, 594, 488, ALIGN_CENTRE, GREY, tr("ROM names and makers."));
 
 	const INT32 x = 612;
 	const INT32 count = (INT32)menu.results.size();
 	panel(screen, x, 132, RIGHT - x, 500, 52);
-	skin_text(screen, FONT_ROW, x + 20, 158, 380, ALIGN_LEFT, WHITE,
-		menu.query.empty() ? "All games" : ("Results for '" + menu.query + "'").c_str());
+	char title[96];
+	snprintf(title, sizeof title, tr("Results for '%s'"), menu.query.c_str());
+	skin_text(screen, FONT_ROW, x + 20, 158, 380, ALIGN_LEFT, WHITE, menu.query.empty() ? tr("All games") : title);
 	skin_text(screen, FONT_TEXT, RIGHT - 200, 158, 180, ALIGN_RIGHT, ORANGE,
-		(number(count) + (count == 1 ? " match" : " matches")).c_str());
+		(number(count) + " " + tr(count == 1 ? "match" : "matches")).c_str());
 	if (!count)
-		skin_text(screen, FONT_ROW, x, 300, RIGHT - x, ALIGN_CENTRE, GREY, "No games match. Delete a letter.");
+		skin_text(screen, FONT_ROW, x, 300, RIGHT - x, ALIGN_CENTRE, GREY, tr("No games match. Delete a letter."));
 	for (INT32 row = 0; row < RESULT_ROWS && menu.first_result + row < count; row++) {
 		const INT32 at = menu.first_result + row;
 		const INT32 y = 196 + row * 53;
@@ -383,8 +392,8 @@ static void draw_search(UINT16 *screen)
 static void draw_filters(UINT16 *screen)
 {
 	background(screen);
-	skin_text(screen, FONT_TITLE, 470, 56, 420, ALIGN_CENTRE, WHITE, "FILTER & SORT");
-	const std::string matched = number((INT32)menu.shown.size()) + " GAMES MATCH";
+	skin_text(screen, FONT_TITLE, 470, 56, 420, ALIGN_CENTRE, WHITE, tr("FILTER & SORT"));
+	const std::string matched = number((INT32)menu.shown.size()) + " " + tr("GAMES MATCH");
 	badge(screen, RIGHT, 56, matched.c_str(), WHITE, ROW);
 
 	panel(screen, LEFT, 140, 440, 492, 0);
@@ -430,6 +439,31 @@ static void draw_filters(UINT16 *screen)
 	footer(screen, hints, 5);
 }
 
+static void draw_settings(UINT16 *screen)
+{
+	background(screen);
+	skin_text(screen, FONT_TITLE, 470, 56, 420, ALIGN_CENTRE, WHITE, tr("SETTINGS"));
+
+	const INT32 x = 320, width = SKIN_WIDTH - 2 * x;
+	panel(screen, x, 200, width, 260, 0);
+	static const char *const names[SETTING_ROWS] = { "Menu sounds", "Language" };
+	for (INT32 row = 0; row < SETTING_ROWS; row++) {
+		const INT32 y = 224 + row * 82;
+		const bool chosen = row == menu.setting;
+		row_box(screen, x + 24, y, width - 48, 64, chosen, true);
+		skin_text(screen, FONT_ROW, x + 44, y + 32, 300, ALIGN_LEFT, chosen ? ORANGE : WHITE, tr(names[row]));
+		if (row == SETTING_SOUNDS)
+			badge(screen, x + width - 44, y + 32, tr(menu.sounds ? "ON" : "OFF"), menu.sounds ? GREEN : GREY,
+				menu.sounds ? GREEN_DARK : ROW);
+		else
+			badge(screen, x + width - 44, y + 32, lang_name(lang_get()), CYAN, ROW);
+	}
+	skin_text(screen, FONT_SMALL, x, 414, width, ALIGN_CENTRE, GREY, tr("The games' own sound isn't changed."));
+
+	static const Hint hints[] = { { "A", "Change" }, { "B", "Back" } };
+	footer(screen, hints, 2);
+}
+
 void draw_menu(UINT16 *screen)
 {
 	const UINT32 driver = nBurnDrvActive;
@@ -437,6 +471,7 @@ void draw_menu(UINT16 *screen)
 		case VIEW_LIST: draw_list(screen); break;
 		case VIEW_SEARCH: draw_search(screen); break;
 		case VIEW_FILTERS: draw_filters(screen); break;
+		case VIEW_SETTINGS: draw_settings(screen); break;
 	}
 	nBurnDrvActive = driver;
 }
@@ -468,7 +503,7 @@ void draw_loading(UINT16 *screen, const Loading &game, UINT32 read, UINT32 total
 		skin_fill(screen, 0, y, SKIN_WIDTH, 1, LINE, 150);
 	for (INT32 x = 40; x < SKIN_WIDTH; x += 100)
 		skin_fill(screen, x, 106, 1, 542, LINE, 150);
-	skin_text(screen, FONT_TITLE, 470, 56, 420, ALIGN_CENTRE, WHITE, "LAUNCHING GAME");
+	skin_text(screen, FONT_TITLE, 470, 56, 420, ALIGN_CENTRE, WHITE, tr("LAUNCHING GAME"));
 	badge(screen, RIGHT, 56, game.system.c_str(), CYAN, ROW);
 
 	// The title screen if there is one, or else the game in play.
@@ -503,23 +538,23 @@ void draw_loading(UINT16 *screen, const Loading &game, UINT32 read, UINT32 total
 
 	const bool started = total && read == total;
 	char roms[64];
-	snprintf(roms, sizeof roms, total ? "Reading the ROMs: %u of %u" : "Reading the ROMs", (unsigned)read,
+	snprintf(roms, sizeof roms, tr(total ? "Reading the ROMs: %u of %u" : "Reading the ROMs"), (unsigned)read,
 		(unsigned)total);
-	skin_text(screen, FONT_ROW, x, 420, 90, ALIGN_LEFT, started ? GREEN : ORANGE, started ? "[ OK ]" : "[ NOW ]");
-	skin_text(screen, FONT_ROW, x + 100, 420, width - 100, ALIGN_LEFT, WHITE, roms);
-	skin_text(screen, FONT_ROW, x, 456, 90, ALIGN_LEFT, started ? ORANGE : GREY, started ? "[ NOW ]" : "[ WAIT ]");
-	skin_text(screen, FONT_ROW, x + 100, 456, width - 100, ALIGN_LEFT, started ? WHITE : GREY, "Starting the game");
+	skin_text(screen, FONT_ROW, x, 420, 120, ALIGN_LEFT, started ? GREEN : ORANGE, tr(started ? "[ OK ]" : "[ NOW ]"));
+	skin_text(screen, FONT_ROW, x + 125, 420, width - 125, ALIGN_LEFT, WHITE, roms);
+	skin_text(screen, FONT_ROW, x, 456, 120, ALIGN_LEFT, started ? ORANGE : GREY, tr(started ? "[ NOW ]" : "[ WAIT ]"));
+	skin_text(screen, FONT_ROW, x + 125, 456, width - 125, ALIGN_LEFT, started ? WHITE : GREY, tr("Starting the game"));
 
 	skin_fill(screen, 0, 648, SKIN_WIDTH, SKIN_HEIGHT - 648, BAND);
 	skin_fill(screen, 0, 648, SKIN_WIDTH, 2, LINE);
 	skin_text(screen, FONT_TEXT, 0, FOOTER, SKIN_WIDTH, ALIGN_CENTRE, GREY,
-		"In a game, press both sticks in to come back to the list");
+		tr("In a game, press both sticks in to come back to the list"));
 }
 
 void draw_problem(UINT16 *screen, const Loading &game, const char *problem)
 {
 	background(screen);
-	skin_text(screen, FONT_TITLE, RIGHT - 500, 56, 500, ALIGN_RIGHT, RED, "LAUNCH ERROR");
+	skin_text(screen, FONT_TITLE, RIGHT - 500, 56, 500, ALIGN_RIGHT, RED, tr("LAUNCH ERROR"));
 
 	skin_ring(screen, LEFT - 4, 132, RIGHT - LEFT + 8, 128, 14, RED, 3, 90);
 	skin_box(screen, LEFT, 136, RIGHT - LEFT, 120, 10, RED_DARK, RED, 3);
@@ -531,24 +566,24 @@ void draw_problem(UINT16 *screen, const Loading &game, const char *problem)
 	skin_fill(screen, LEFT + 68, 186, 6, 22, RED);
 	skin_fill(screen, LEFT + 68, 212, 6, 6, RED);
 	skin_text(screen, FONT_TITLE, LEFT + 134, 178, RIGHT - LEFT - 166, ALIGN_LEFT, WHITE,
-		("UNABLE TO START: " + upper(game.name)).c_str());
+		(std::string(tr("UNABLE TO START:")) + " " + upper(game.name)).c_str());
 	skin_text(screen, FONT_ROW, LEFT + 134, 220, RIGHT - LEFT - 166, ALIGN_LEFT, GREY, problem);
 
 	panel(screen, LEFT, 284, 564, 340, 52);
-	skin_text(screen, FONT_ROW, LEFT + 22, 310, 520, ALIGN_LEFT, WHITE, "ROM files with problems");
+	skin_text(screen, FONT_ROW, LEFT + 22, 310, 520, ALIGN_LEFT, WHITE, tr("ROM files with problems"));
 	const RomFault *faults;
 	const UINT32 count = roms_faults(&faults);
 	if (!count)
-		skin_text(screen, FONT_TEXT, LEFT + 22, 366, 520, ALIGN_LEFT, GREY, "None was found missing or different.");
+		skin_text(screen, FONT_TEXT, LEFT + 22, 366, 520, ALIGN_LEFT, GREY, tr("None was found missing or different."));
 	for (UINT32 i = 0; i < count && i < 7; i++) {
 		const INT32 y = 366 + (INT32)i * 34;
 		skin_text(screen, FONT_TEXT, LEFT + 22, y, 140, ALIGN_LEFT, faults[i].missing ? RED : ORANGE,
-			faults[i].missing ? "MISSING" : "DIFFERENT");
+			tr(faults[i].missing ? "MISSING" : "DIFFERENT"));
 		skin_text(screen, FONT_TEXT, LEFT + 160, y, 390, ALIGN_LEFT, WHITE, faults[i].name);
 	}
 
 	panel(screen, 652, 284, RIGHT - 652, 340, 52);
-	skin_text(screen, FONT_ROW, 674, 310, 520, ALIGN_LEFT, WHITE, "How to fix it");
+	skin_text(screen, FONT_ROW, 674, 310, 520, ALIGN_LEFT, WHITE, tr("How to fix it"));
 	static const char *const steps[] = {
 		"1.  Use a ROM set that matches this version.",
 		"2.  A clone also needs its parent's .zip file",
@@ -560,7 +595,7 @@ void draw_problem(UINT16 *screen, const Loading &game, const char *problem)
 	};
 	for (UINT32 i = 0; i < sizeof steps / sizeof steps[0]; i++)
 		skin_text(screen, FONT_TEXT, 674, 366 + (INT32)i * 34, RIGHT - 690, ALIGN_LEFT,
-			i == 6 ? GREY : WHITE, steps[i]);
+			i == 6 ? GREY : WHITE, tr(steps[i]));
 
 	static const Hint hints[] = { { "A", "Try again" }, { "B", "Back to the list" } };
 	footer(screen, hints, 2);

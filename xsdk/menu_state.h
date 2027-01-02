@@ -25,6 +25,13 @@ enum View {
 	VIEW_LIST,
 	VIEW_SEARCH,
 	VIEW_FILTERS,
+	VIEW_SETTINGS,
+};
+
+enum SettingRow {
+	SETTING_SOUNDS,
+	SETTING_LANGUAGE,
+	SETTING_ROWS,
 };
 
 enum FilterRow {
@@ -78,6 +85,9 @@ struct Menu {
 	INT32 option;	// of filter_row's
 	bool in_options;
 
+	bool sounds;	// the menu's
+	INT32 setting;	// the row chosen
+
 	UINT16 title[PICTURE_WIDTH * PICTURE_HEIGHT];
 	UINT16 snap[PICTURE_WIDTH * PICTURE_HEIGHT];
 	INT32 picture_width;
@@ -93,6 +103,7 @@ extern const char KEYS[];
 
 // A filter row's choices.
 const char *row_name(INT32 row);
+const char *system_name(INT32 system);
 INT32 option_count(INT32 row);
 const char *option_name(INT32 row, INT32 option);
 // How many games there are of each system.

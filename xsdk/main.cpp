@@ -3,7 +3,9 @@
 
 #include "burnint.h"
 #include "input.h"
+#include "lang.h"
 #include "menu.h"
+#include "menu_sound.h"
 #include "roms.h"
 #include "skin.h"
 #include "sound.h"
@@ -177,7 +179,7 @@ static bool play(char *problem, size_t size)
 	nSpriteEnable = 0xFF;
 	UINT16 *pixels = (UINT16 *)calloc(width * height, sizeof(UINT16));
 	if (!pixels) {
-		snprintf(problem, size, "There isn't enough memory");
+		snprintf(problem, size, "%s", tr("There isn't enough memory"));
 		return true;
 	}
 
@@ -199,15 +201,17 @@ static bool play(char *problem, size_t size)
 		video_close();
 		has_display = video_open(&image);
 		if (has_display) {
+			menu_sound_close();
 			// Without sound, the game still runs.
 			sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
 			run(pixels);
 			sound_close();
+			menu_sound_open();
 			video_close();
 			has_display = open_menu_display();
 		}
 	} else {
-		snprintf(problem, size, "%s", roms_problem()[0] ? roms_problem() : "The emulator couldn't start it");
+		snprintf(problem, size, "%s", roms_problem()[0] ? roms_problem() : tr("The emulator couldn't start it"));
 	}
 	BurnDrvExit();
 	free(pixels);
@@ -220,6 +224,7 @@ int main()
 	BurnLibInit();
 	menu_open();
 	bool has_display = open_menu_display();
+	menu_sound_open();
 	while (has_display && menu_choose()) {
 		bool again = true;
 		while (has_display && again) {
@@ -236,6 +241,7 @@ int main()
 			roms_close();
 		}
 	}
+	menu_sound_close();
 	if (has_display)
 		video_close();
 	BurnLibExit();

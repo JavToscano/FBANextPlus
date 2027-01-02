@@ -12,7 +12,8 @@ from pathlib import Path
 # File and size in pixels, in the order of skin.h's fonts.
 FONTS = [("Inter-Bold.ttf", 34), ("Inter-Bold.ttf", 28), ("Inter-Bold.ttf", 24), ("Inter-SemiBold.ttf", 19),
          ("Inter-SemiBold.ttf", 17), ("Inter-SemiBold.ttf", 16)]
-CHARACTERS = range(32, 127)
+# Printable ASCII and Latin-1, as skin.cpp counts them.
+CHARACTERS = [*range(32, 127), *range(160, 256)]
 # In the order of skin.h's images.
 IMAGES = ["emblem.png", "wordmark.png"]
 # Lines a pixel is cut into, to smooth the letters' edges.

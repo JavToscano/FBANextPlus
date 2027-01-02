@@ -21,6 +21,11 @@ You need an Xbox 360 that runs homebrew.
 
 Games aren't included.
 
+## Languages
+
+The menu is in English and Spanish. It starts in the console's language if there's a translation to it, and it can be
+changed in the settings. To add one, see [xsdk/lang/es.txt](xsdk/lang/es.txt).
+
 ## Controls
 
 | In the list | |
@@ -32,6 +37,7 @@ Games aren't included.
 | LB / RB | Change system |
 | LT / RT | Page up / down |
 | Back | Look for new games |
+| Start | Settings: language (English or Spanish) and menu sounds |
 
 | In the search | |
 |---|---|

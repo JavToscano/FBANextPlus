@@ -5,14 +5,23 @@ project(FBANextPlus VERSION 0.3 LANGUAGES C CXX)	# the one the menu and the log 
 include(core.cmake)
 
 # The GPU and sound, away from the core's flags.
-add_library(fba_video STATIC video.c sound.c)
+# The menu's sounds, as arrays in menu_sounds.h.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(SOUNDS_HEADER "${CMAKE_CURRENT_BINARY_DIR}/menu_sounds.h")
+file(GLOB SOUND_SOURCES sounds/*.wav)
+add_custom_command(OUTPUT "${SOUNDS_HEADER}"
+	COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/make_sounds.py" "${CMAKE_CURRENT_SOURCE_DIR}/sounds"
+		"${SOUNDS_HEADER}"
+	DEPENDS make_sounds.py ${SOUND_SOURCES} VERBATIM)
+
+add_library(fba_video STATIC video.c sound.c menu_sound.c "${SOUNDS_HEADER}")
+target_include_directories(fba_video PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 set_target_properties(fba_video PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_options(fba_video PRIVATE -Wall -Wextra)
 # Writes fba_video_shaders.h, with game_vert and game_frag.
 xsdk_add_shaders(fba_video game.vert game.frag)
 
 # The menu's fonts and logo, as skin.cpp draws them.
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(SKIN_FILE "${CMAKE_CURRENT_BINARY_DIR}/skin.bin")
 file(GLOB SKIN_SOURCES fonts/*.ttf images/*.png)
 add_custom_command(OUTPUT "${SKIN_FILE}"
@@ -21,8 +30,17 @@ add_custom_command(OUTPUT "${SKIN_FILE}"
 set_source_files_properties(skin_data.c PROPERTIES
 	COMPILE_DEFINITIONS "SKIN_FILE=\"${SKIN_FILE}\"" OBJECT_DEPENDS "${SKIN_FILE}")
 
-add_executable(FBANextPlus main.cpp frontend.cpp input.cpp menu.cpp screens.cpp png.cpp roms.cpp skin.cpp skin_data.c)
-target_include_directories(FBANextPlus PRIVATE "${FBA_ROOT}/src/intf/cd")
+# The languages built in, as arrays in lang_data.h.
+set(LANG_HEADER "${CMAKE_CURRENT_BINARY_DIR}/lang_data.h")
+file(GLOB LANG_SOURCES CONFIGURE_DEPENDS lang/*.txt)
+add_custom_command(OUTPUT "${LANG_HEADER}"
+	COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/make_lang.py" "${CMAKE_CURRENT_SOURCE_DIR}/lang"
+		"${LANG_HEADER}"
+	DEPENDS make_lang.py ${LANG_SOURCES} VERBATIM)
+set_source_files_properties(lang.cpp PROPERTIES OBJECT_DEPENDS "${LANG_HEADER}")
+
+add_executable(FBANextPlus main.cpp "${LANG_HEADER}" frontend.cpp input.cpp menu.cpp lang.cpp screens.cpp png.cpp roms.cpp skin.cpp skin_data.c)
+target_include_directories(FBANextPlus PRIVATE "${FBA_ROOT}/src/intf/cd" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(FBANextPlus PRIVATE fba_core fba_zip fba_video)
 set_source_files_properties(main.cpp screens.cpp PROPERTIES
 	COMPILE_DEFINITIONS "FBANEXTPLUS_VERSION=\"${PROJECT_VERSION}\"")

@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include <vector>
 #include "burnint.h"
+#include "lang.h"
 #include "memory.h"
 #include "roms.h"
 
@@ -27,6 +28,12 @@ enum {
 	// A sample no driver is likely to write, to tell whether it writes any.
 	UNTOUCHED = 0x5555,
 };
+
+// roms.cpp's messages stay in English here.
+const char *tr(const char *english)
+{
+	return english;
+}
 
 // A game's line. It's written at once as the game ends, so that lines of games running together don't mix.
 static char line[16384];

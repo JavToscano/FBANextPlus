@@ -6,6 +6,7 @@
 
 #include "burnint.h"
 #include "roms.h"
+#include "lang.h"
 #include "unzip.h"
 
 extern "C" {
@@ -218,7 +219,7 @@ static INT32 __cdecl load_rom(UINT8 *dest, INT32 *written, INT32 i)
 		zip->file = unzOpen(zip->path);
 	}
 	unread_count++;
-	snprintf(problem, sizeof problem, "%s can't be read from the disk", name ? name : "A ROM");
+	snprintf(problem, sizeof problem, tr("%s can't be read from the disk"), name ? name : tr("A ROM"));
 	return 1;
 }
 
@@ -300,11 +301,11 @@ bool roms_open()
 		if (found[i].zip || needed)
 			add_fault(name ? name : "?", !found[i].zip);
 		if (needed && !found[i].zip && missing++ == 0)
-			snprintf(problem, sizeof problem, "%s is missing", name ? name : "A ROM");
+			snprintf(problem, sizeof problem, tr("%s is missing"), name ? name : tr("A ROM"));
 	}
 	if (missing > 1) {
 		const size_t length = strlen(problem);
-		snprintf(problem + length, sizeof problem - length, ", and %u more", (unsigned)(missing - 1));
+		snprintf(problem + length, sizeof problem - length, tr(", and %u more"), (unsigned)(missing - 1));
 	}
 	BurnExtLoadRom = load_rom;
 	return missing == 0;

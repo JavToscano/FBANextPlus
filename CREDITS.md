@@ -13,6 +13,8 @@ FBANextPlus is an unofficial fork of FBANext 0.2.97.31, the FB Alpha port for Xb
 The menu is set in [Inter](https://github.com/rsms/inter), by The Inter Project Authors, under the
 [SIL Open Font License](xsdk/fonts/OFL.txt).
 
+The menu's sound effects were made with Stable Audio 3, Powered by Stability AI.
+
 FB Alpha also uses code from MAME and other projects, listed in [its license](src/license.txt).
 
 ## FBANext's thanks

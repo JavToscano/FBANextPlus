@@ -1,10 +1,13 @@
 // The games there are, how they're searched and filtered, and what the buttons do. screens.cpp draws it all.
 #include <algorithm>
+#include <stdio.h>
 #include <time.h>
 
 #include "burnint.h"
 #include "input.h"
+#include "lang.h"
 #include "menu.h"
+#include "menu_sound.h"
 #include "menu_state.h"
 #include "png.h"
 #include "roms.h"
@@ -13,11 +16,10 @@
 
 extern "C" {
 #include "xsdk/log.h"
-#include "xsdk/thread.h"
+#include "xsdk/system.h"
 }
 
 enum {
-	POLL_MS = 8,
 	// A direction held moves again after the first, then every one of the others.
 	FIRST_REPEAT_MS = 350,
 	REPEAT_MS = 50,
@@ -29,6 +31,8 @@ enum {
 };
 
 static const INT32 ALL = -1;
+// Next to the program.
+static const char SETTINGS_FILE[] = "game:\\settings.txt";
 
 const System systems[] = {
 	{ "All", ALL },
@@ -91,7 +95,7 @@ static UINT32 loading_drawn_ms;
 
 const char *row_name(INT32 row)
 {
-	return rows[row];
+	return tr(rows[row]);
 }
 
 INT32 option_count(INT32 row)
@@ -100,15 +104,20 @@ INT32 option_count(INT32 row)
 	return counts[row];
 }
 
+const char *system_name(INT32 system)
+{
+	return tr(systems[system].name);
+}
+
 const char *option_name(INT32 row, INT32 option)
 {
 	switch (row) {
-		case ROW_SYSTEM: return systems[option].name;
-		case ROW_GENRE: return genres[option].name;
-		case ROW_PLAYERS: return players[option];
-		case ROW_CLONES: return clones[option];
+		case ROW_SYSTEM: return system_name(option);
+		case ROW_GENRE: return tr(genres[option].name);
+		case ROW_PLAYERS: return tr(players[option]);
+		case ROW_CLONES: return tr(clones[option]);
 	}
-	return sorts[option];
+	return tr(sorts[option]);
 }
 
 INT32 system_games(INT32 system)
@@ -127,7 +136,7 @@ static std::string names_of(const Genre *list, INT32 count, INT32 set)
 	std::string names;
 	for (INT32 i = 0; i < count; i++)
 		if (set & list[i].flag)
-			names += (names.empty() ? "" : ", ") + std::string(list[i].name);
+			names += (names.empty() ? "" : ", ") + std::string(tr(list[i].name));
 	return names;
 }
 
@@ -153,7 +162,7 @@ static INT32 system_index(UINT32 hardware)
 const char *system_of(UINT32 hardware)
 {
 	const INT32 i = system_index(hardware);
-	return i ? systems[i].name : "Arcade";
+	return i ? system_name(i) : tr("Arcade");
 }
 
 static UINT32 now_ms()
@@ -491,6 +500,57 @@ static void press_filters(UINT32 button)
 	}
 }
 
+// Without the file, or a line of it, a setting stays as it starts: sounds on, and the console's language if there's a
+// translation to it.
+static void read_settings()
+{
+	menu.sounds = true;
+	lang_set(lang_for_console(xsdk_system_language()));
+	FILE *file = fopen(SETTINGS_FILE, "r");
+	if (!file)
+		return;
+	char line[32];
+	char code[8];
+	int value;
+	while (fgets(line, sizeof line, file)) {
+		if (sscanf(line, "sounds=%d", &value) == 1)
+			menu.sounds = value != 0;
+		if (sscanf(line, "language=%7s", code) == 1)
+			if (lang_find(code) >= 0)
+				lang_set(lang_find(code));
+	}
+	fclose(file);
+}
+
+static void write_settings()
+{
+	FILE *file = fopen(SETTINGS_FILE, "w");
+	if (!file) {
+		xsdk_log_write("menu: the settings couldn't be saved");
+		return;
+	}
+	fprintf(file, "sounds=%d\nlanguage=%s\n", menu.sounds ? 1 : 0, lang_code(lang_get()));
+	fclose(file);
+}
+
+static void press_settings(UINT32 button)
+{
+	if (button == MENU_UP || button == MENU_DOWN) {
+		menu.setting = (menu.setting + (button == MENU_DOWN ? 1 : SETTING_ROWS - 1)) % SETTING_ROWS;
+	} else if (button == MENU_ACCEPT || button == MENU_LEFT || button == MENU_RIGHT) {
+		if (menu.setting == SETTING_SOUNDS) {
+			menu.sounds = !menu.sounds;
+			menu_sound_enable(menu.sounds);
+		} else {
+			const INT32 step = button == MENU_LEFT ? lang_count() - 1 : 1;
+			lang_set((lang_get() + step) % lang_count());
+		}
+		write_settings();
+	} else if (button == MENU_BACK || button == MENU_START) {
+		menu.view = VIEW_LIST;
+	}
+}
+
 // True once a game is picked to play.
 static bool press(UINT32 button)
 {
@@ -498,6 +558,10 @@ static bool press(UINT32 button)
 		return press_search(button);
 	if (menu.view == VIEW_FILTERS) {
 		press_filters(button);
+		return false;
+	}
+	if (menu.view == VIEW_SETTINGS) {
+		press_settings(button);
 		return false;
 	}
 	const INT32 count = (INT32)menu.shown.size();
@@ -520,6 +584,7 @@ static bool press(UINT32 button)
 			show_row(ROW_SYSTEM);
 			break;
 		case MENU_Y: open_search(); break;
+		case MENU_START: menu.view = VIEW_SETTINGS; menu.setting = SETTING_SOUNDS; break;
 		case MENU_ACCEPT: return count > 0;
 	}
 	return false;
@@ -549,8 +614,27 @@ static void read_pictures()
 void menu_open()
 {
 	skin_open();
+	lang_load();
+	read_settings();
+	menu_sound_enable(menu.sounds);
 	find_games();
 	apply_filters();
+}
+
+// The sound of a button that didn't pick a game.
+static MenuSound sound_of(UINT32 button, View from)
+{
+	if (button == MENU_PREVIOUS || button == MENU_NEXT)
+		return MENU_SOUND_SYSTEM;
+	if (menu.view != from)
+		return button == MENU_BACK ? MENU_SOUND_BACK : MENU_SOUND_SELECT;
+	// Typing.
+	if (from == VIEW_SEARCH && button != MENU_BACK)
+		return MENU_SOUND_MOVE;
+	if (button == MENU_BACK)
+		// In the list it looks for new games.
+		return from == VIEW_LIST ? MENU_SOUND_SELECT : MENU_SOUND_BACK;
+	return button == MENU_ACCEPT || button == MENU_X ? MENU_SOUND_SELECT : MENU_SOUND_MOVE;
 }
 
 bool menu_choose()
@@ -582,8 +666,14 @@ bool menu_choose()
 		if (pressed & MENU_LEAVE)
 			return false;
 		for (UINT32 button = 1; button < MENU_LEAVE; button <<= 1) {
-			if (!(pressed & button) || !press(button))
+			if (!(pressed & button))
 				continue;
+			const View from = menu.view;
+			if (!press(button)) {
+				menu_sound_play(sound_of(button, from));
+				continue;
+			}
+			menu_sound_play(MENU_SOUND_SELECT);
 			nBurnDrvActive = menu.games[menu.shown[menu.selected]].driver;
 			if (screens)
 				xsdk_log_write("menu: %u screens, %u ms each, the slowest %u ms", (unsigned)screens,
@@ -599,20 +689,20 @@ bool menu_choose()
 			pictures_due = false;
 			changed = true;
 		}
-		if (!changed) {
-			xsdk_thread_sleep(POLL_MS);
-			continue;
+		if (changed) {
+			const UINT32 start = now_ms();
+			draw_menu(screen);
+			const UINT32 took = now_ms() - start;
+			screens++;
+			drawing_ms += took;
+			if (took > slowest_ms)
+				slowest_ms = took;
+			changed = false;
 		}
-		const UINT32 start = now_ms();
-		draw_menu(screen);
-		const UINT32 took = now_ms() - start;
-		screens++;
-		drawing_ms += took;
-		if (took > slowest_ms)
-			slowest_ms = took;
+		// Even when nothing changed: a console left holding an image without new swaps can hang (xSDK's
+		// docs/HARDWARE.md). It waits for the display, which also paces this loop.
 		if (!video_show(screen, NULL))
 			return false;
-		changed = false;
 	}
 }
 
@@ -626,7 +716,7 @@ void menu_show_loading()
 	loading.name = text_of(DRV_FULLNAME);
 	loading.system = system_of(BurnDrvGetHardwareCode());
 	loading.details = text_of(DRV_NAME) + ".zip  |  " + text_of(DRV_MANUFACTURER) + "  |  " + text_of(DRV_DATE)
-		+ (BurnDrvGetFlags() & BDF_CLONE ? "  |  Clone" : "  |  Parent");
+		+ "  |  " + tr(BurnDrvGetFlags() & BDF_CLONE ? "Clone" : "Parent");
 	loading_read = 0;
 	loading_drawn_ms = now_ms();
 	draw_loading(screen, loading, 0, 0);
@@ -650,15 +740,17 @@ void menu_loading_progress(UINT32 read, UINT32 total)
 bool menu_show_problem(const char *problem)
 {
 	draw_problem(screen, loading, problem);
-	if (!video_show(screen, NULL))
-		return false;
 	UINT32 before = ~0u;
 	for (;;) {
 		const UINT32 held = input_menu();
 		const UINT32 pressed = held & ~before;
-		if (pressed & (MENU_ACCEPT | MENU_BACK))
+		if (pressed & (MENU_ACCEPT | MENU_BACK)) {
+			menu_sound_play(pressed & MENU_ACCEPT ? MENU_SOUND_SELECT : MENU_SOUND_BACK);
 			return (pressed & MENU_ACCEPT) != 0;
+		}
 		before = held;
-		xsdk_thread_sleep(POLL_MS);
+		// As in menu_choose.
+		if (!video_show(screen, NULL))
+			return false;
 	}
 }

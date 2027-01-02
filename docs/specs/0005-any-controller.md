@@ -19,3 +19,6 @@ left either, except from the Guide.
 - [ ] With one controller, in each of the four positions, a one-player game can be played and left.
 - [ ] With two, the one that chose the game is player 1 and the other player 2.
 - [ ] Four players still work in a game that has them.
+
+Tested on this machine with simulated controllers, in all positions and with one, two and four. Not tried on a
+console.

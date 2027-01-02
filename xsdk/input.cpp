@@ -35,6 +35,9 @@ static UINT32 binding_count;
 static Switch switches[MAX_INPUTS];
 static UINT32 switch_count;
 static UINT32 player_count;
+// The controller that last pressed A in the menu, and so chose the game, and each player's.
+static UINT32 chooser;
+static UINT32 controller_of[MAX_CONTROLLERS];
 
 struct NamedButton {
 	const char *name;
@@ -119,8 +122,27 @@ static void open_switches()
 	}
 }
 
+static bool is_connected(UINT32 controller)
+{
+	INPUT_STATE state;
+	return XamInputGetState(controller, 0, &state) == ERROR_SUCCESS;
+}
+
+// Player 1 is the controller that chose the game. The other connected ones follow in order, then the rest, for those
+// connected later.
+static void seat_players()
+{
+	UINT32 player = 0;
+	controller_of[player++] = chooser;
+	for (INT32 wanted = 1; wanted >= 0; wanted--)
+		for (UINT32 controller = 0; controller < MAX_CONTROLLERS; controller++)
+			if (controller != chooser && is_connected(controller) == (wanted != 0))
+				controller_of[player++] = controller;
+}
+
 void input_open()
 {
+	seat_players();
 	binding_count = 0;
 	switch_count = 0;
 	player_count = BurnDrvGetMaxPlayers();
@@ -179,14 +201,15 @@ static UINT32 read_controller(UINT32 player)
 
 bool input_read()
 {
-	UINT32 held[MAX_CONTROLLERS] = { 0, 0, 0, 0 };
-	for (UINT32 player = 0; player < player_count; player++) {
-		held[player] = read_controller(player);
-		if ((held[player] & LEAVE) == LEAVE)
+	// Any controller can leave the game, whether or not it plays.
+	UINT32 held[MAX_CONTROLLERS];
+	for (UINT32 controller = 0; controller < MAX_CONTROLLERS; controller++) {
+		held[controller] = read_controller(controller);
+		if ((held[controller] & LEAVE) == LEAVE)
 			return false;
 	}
 	for (UINT32 i = 0; i < binding_count; i++)
-		*bindings[i].value = (held[bindings[i].player] & bindings[i].buttons) != 0;
+		*bindings[i].value = (held[controller_of[bindings[i].player]] & bindings[i].buttons) != 0;
 	for (UINT32 i = 0; i < switch_count; i++)
 		*switches[i].value = switches[i].setting;
 	return true;
@@ -213,6 +236,11 @@ UINT32 input_menu()
 	UINT32 result = 0;
 	for (UINT32 player = 0; player < MAX_CONTROLLERS; player++) {
 		const UINT32 held = read_controller(player);
+		static bool was_accepting[MAX_CONTROLLERS];
+		const bool accepting = (held & INPUT_GAMEPAD_A) != 0;
+		if (accepting && !was_accepting[player])
+			chooser = player;
+		was_accepting[player] = accepting;
 		for (UINT32 i = 0; i < sizeof buttons / sizeof buttons[0]; i++)
 			if (held & buttons[i][0])
 				result |= buttons[i][1];

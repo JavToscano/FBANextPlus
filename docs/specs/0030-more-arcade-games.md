@@ -28,6 +28,8 @@ fixes made here. One pull request per board, with what it needs (CPU and sound c
 Only games the console runs at full speed come over. Before porting boards 5 and 6, port one game and measure it on a
 console; if it's too slow, leave the board out.
 
+Games from the late 1990s and 2000s have their own order, in [0045](0045-modern-games.md).
+
 Out of scope, as too heavy for the console: Sega Model 1 and 2, Namco System 10 to 22, Sony ZN, Cave CV1000 and Killer
 Instinct.
 

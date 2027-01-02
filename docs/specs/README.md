@@ -52,6 +52,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0042](0042-pause-lists.md) | Move faster in the pause screens | Feature | | To do |
 | [0043](0043-lost-controller.md) | Pause when a controller is lost | Feature | 0015 | To do |
 | [0044](0044-save-while-playing.md) | Save scores before the game ends | Feature | 0038 | To do |
+| [0045](0045-modern-games.md) | Games from the late 1990s and 2000s | Feature | 0001, 0036 | To do |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.
@@ -65,6 +66,7 @@ checked.
 5. 0016, 0017 and 0021, which only touch the menu, then 0015, 0018 and 0019.
 6. 0036, then 0022, 0037 and 0038, which fix what players can lose or see wrong.
 7. 0039 and 0040, then 0041 before 0032. The rest in any order, with 0044 after 0038.
+8. 0045 by stages, and 0030 alongside it. Both take many pull requests.
 
 0002 to 0005 and 0011 to 0014 touch `main.cpp`, `input.cpp` or `menu.cpp`, as the new menu in `feat/modern-menu` does.
 Start them from `main` once it's merged. Line numbers are those of `38c8712`. Those of 0036 to 0044, found in a

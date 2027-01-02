@@ -39,6 +39,10 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0029](0029-cheats.md) | Cheats | Feature |  | Done |
 | [0030](0030-more-arcade-games.md) | Arcade games that FB Neo has | Feature | 0001 | To do |
 | [0031](0031-picture-filters.md) | AdvMAME filter and lighter scanlines | Feature | | Done |
+| [0032](0032-incomplete-games.md) | Mark games with missing files | Feature | | To do |
+| [0033](0033-dim-screen.md) | Dim the screen when idle | Feature | | To do |
+| [0034](0034-release-notes.md) | What's new before updating | Feature | 0019 | To do |
+| [0035](0035-play-time.md) | Time played and most played | Feature | | To do |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.

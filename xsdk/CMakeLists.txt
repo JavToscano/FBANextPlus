@@ -1,6 +1,6 @@
 # FBANextPlus for xSDK (https://github.com/xenosworks/xsdk). Build it with xsdk/build.sh.
 cmake_minimum_required(VERSION 3.25)
-project(FBANextPlus VERSION 0.4 LANGUAGES C CXX)	# the one the menu and the log show
+project(FBANextPlus VERSION 0.5 LANGUAGES C CXX)	# the one the menu and the log show
 
 # HTTPS for the updates: libcurl on Mbed TLS, before the core's flags, which aren't theirs.
 set(MBEDTLS_XENON_DIR "/mbedtls" CACHE PATH "mbedtls-xenon's checkout")

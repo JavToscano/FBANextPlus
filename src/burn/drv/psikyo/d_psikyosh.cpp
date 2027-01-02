@@ -277,6 +277,27 @@ static void le_to_be(unsigned char * p, int size)
 }
 #endif
 
+#ifndef LSB_FIRST
+// The games test the tile ROMs through a window. The tiles are drawn a byte at a time, so rather than keeping a second
+// copy in the order the SH-2 reads, these swap on the way.
+static UINT8 *graphics_window;
+
+static UINT8 __fastcall graphics_read_byte(UINT32 address)
+{
+	return graphics_window[(address & 0x1ffff) ^ 3];
+}
+
+static UINT16 __fastcall graphics_read_word(UINT32 address)
+{
+	return BURN_ENDIAN_SWAP_INT16(*((UINT16*)(graphics_window + ((address & 0x1fffe) ^ 2))));
+}
+
+static UINT32 __fastcall graphics_read_long(UINT32 address)
+{
+	return BURN_ENDIAN_SWAP_INT32(*((UINT32*)(graphics_window + (address & 0x1fffc))));
+}
+#endif
+
 static void graphics_bank()
 {
 	INT32 bank = (*((UINT32*)(DrvVidRegs + 0x10)) & 0x1ff) * 0x20000;
@@ -290,8 +311,12 @@ static void graphics_bank()
 		if (bank < 0 || bank >= graphics_min_max[1])
 			bank = graphics_min_max[1] - graphics_min_max[0];
 
+#ifdef LSB_FIRST
 		Sh2MapMemory(pPsikyoshTiles + bank, 0x3060000, 0x307ffff, SH2_ROM);
 		Sh2MapMemory(pPsikyoshTiles + bank, 0x4060000, 0x407ffff, SH2_ROM);
+#else
+		graphics_window = pPsikyoshTiles + bank;
+#endif
 	}
 }
 
@@ -691,6 +716,13 @@ static INT32 DrvInit(INT32 (*LoadCallback)(), INT32 type, INT32 gfx_max, INT32 g
 		Sh2SetWriteLongHandler(0,		psx_write_long);
 	}
 
+#ifndef LSB_FIRST
+	Sh2MapHandler(2, 0x3060000, 0x307ffff, SH2_ROM);
+	Sh2MapHandler(2, 0x4060000, 0x407ffff, SH2_ROM);
+	Sh2SetReadByteHandler (2,		graphics_read_byte);
+	Sh2SetReadWordHandler (2,		graphics_read_word);
+	Sh2SetReadLongHandler (2,		graphics_read_long);
+#endif
 	Sh2MapHandler(1, 0x06000000 | speedhack_address, 0x0600ffff | speedhack_address, SH2_ROM);
 	Sh2SetReadByteHandler (1,		hack_read_byte);
 	Sh2SetReadWordHandler (1,		hack_read_word);

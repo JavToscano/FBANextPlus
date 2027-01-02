@@ -1,5 +1,6 @@
 // The games there are, how they're searched and filtered, and what the buttons do. screens.cpp draws it all.
 #include <algorithm>
+#include <pthread.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -17,6 +18,7 @@
 extern "C" {
 #include "xsdk/log.h"
 #include "xsdk/system.h"
+#include "xsdk/thread.h"
 }
 
 enum {
@@ -28,6 +30,7 @@ enum {
 	// Each drawing of the loading screen waits for the display, so not every ROM gets one.
 	LOADING_DRAW_MS = 100,
 	OPTION_COLUMNS = 3,
+	PICTURE_HARDWARE_THREAD = 2,
 };
 
 static const INT32 ALL = -1;
@@ -228,10 +231,14 @@ static void find_games()
 		(unsigned)menu.games.size(), (unsigned)zips, (unsigned)skipped, (unsigned)(now_ms() - start));
 }
 
+// The request the menu waits for, or 0. Pictures of another game aren't shown.
+static UINT32 pictures_awaited;
+
 static void forget_pictures()
 {
 	menu.has_title = false;
 	menu.has_snap = false;
+	pictures_awaited = 0;
 }
 
 // Keeps a list's selection inside it, and the window of rows on the selection.
@@ -605,29 +612,121 @@ static bool press(UINT32 button)
 	return false;
 }
 
+// Pictures are read and unpacked on a thread of their own, so that the list doesn't stop for them.
+struct PictureRequest {
+	UINT32 number;	// 0 for none
+	std::string names[2];	// the game's, and its parent's
+	INT32 width;
+};
+
+static pthread_t picture_thread;
+static bool has_picture_thread;
+static pthread_mutex_t picture_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t picture_changed = PTHREAD_COND_INITIALIZER;
+// These, under picture_lock. Only the last game asked for is read.
+static PictureRequest picture_wanted;
+static UINT32 pictures_read;	// the number of the request whose pictures are below
+static UINT16 read_title[PICTURE_WIDTH * PICTURE_HEIGHT];
+static UINT16 read_snap[PICTURE_WIDTH * PICTURE_HEIGHT];
+static bool read_has_title;
+static bool read_has_snap;
+static bool pictures_quit;
+
 // Its own, or else its parent's.
-static bool read_picture(const char *folder, UINT16 *pixels, INT32 width)
+static bool read_picture(const PictureRequest &request, const char *folder, UINT16 *pixels)
 {
-	const std::string names[] = { text_of(DRV_NAME), text_of(DRV_PARENT) };
 	for (UINT32 n = 0; n < 2; n++)
-		if (!names[n].empty() && png_read((std::string("game:\\") + folder + "\\" + names[n] + ".png").c_str(), pixels,
-				width, PICTURE_HEIGHT))
+		if (!request.names[n].empty() && png_read((std::string("game:\\") + folder + "\\" + request.names[n]
+				+ ".png").c_str(), pixels, request.width, PICTURE_HEIGHT))
 			return true;
 	return false;
 }
 
-static void read_pictures()
+static void *load_pictures(void *)
 {
-	if (menu.shown.empty())
+	// The main thread's hardware thread is 0; 2 is on another core.
+	xsdk_thread_move(PICTURE_HARDWARE_THREAD);
+	static UINT16 title[PICTURE_WIDTH * PICTURE_HEIGHT];
+	static UINT16 snap[PICTURE_WIDTH * PICTURE_HEIGHT];
+	UINT32 done = 0;
+	pthread_mutex_lock(&picture_lock);
+	while (!pictures_quit) {
+		if (picture_wanted.number == done) {
+			pthread_cond_wait(&picture_changed, &picture_lock);
+			continue;
+		}
+		const PictureRequest request = picture_wanted;
+		pthread_mutex_unlock(&picture_lock);
+		const bool has_title = read_picture(request, "titles", title);
+		const bool has_snap = read_picture(request, "previews", snap);
+		pthread_mutex_lock(&picture_lock);
+		done = request.number;
+		// The player may have moved on meanwhile.
+		if (done == picture_wanted.number) {
+			memcpy(read_title, title, sizeof title);
+			memcpy(read_snap, snap, sizeof snap);
+			read_has_title = has_title;
+			read_has_snap = has_snap;
+			pictures_read = done;
+			pthread_cond_broadcast(&picture_changed);
+		}
+	}
+	pthread_mutex_unlock(&picture_lock);
+	return NULL;
+}
+
+// Shows the pictures asked for, if they've been read. With wait, once they have.
+static bool take_pictures(bool wait)
+{
+	if (!pictures_awaited)
+		return false;
+	pthread_mutex_lock(&picture_lock);
+	while (wait && pictures_read != pictures_awaited)
+		pthread_cond_wait(&picture_changed, &picture_lock);
+	const bool ready = pictures_read == pictures_awaited;
+	if (ready) {
+		memcpy(menu.title, read_title, sizeof menu.title);
+		memcpy(menu.snap, read_snap, sizeof menu.snap);
+		menu.has_title = read_has_title;
+		menu.has_snap = read_has_snap;
+		pictures_awaited = 0;
+	}
+	pthread_mutex_unlock(&picture_lock);
+	return ready;
+}
+
+static void request_pictures()
+{
+	if (menu.shown.empty() || !has_picture_thread)
 		return;
 	nBurnDrvActive = menu.games[menu.shown[menu.selected]].driver;
 	menu.picture_width = BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL ? TALL_PICTURE_WIDTH : PICTURE_WIDTH;
-	menu.has_title = read_picture("titles", menu.title, menu.picture_width);
-	menu.has_snap = read_picture("previews", menu.snap, menu.picture_width);
+	pthread_mutex_lock(&picture_lock);
+	picture_wanted.number++;
+	picture_wanted.names[0] = text_of(DRV_NAME);
+	picture_wanted.names[1] = text_of(DRV_PARENT);
+	picture_wanted.width = menu.picture_width;
+	pictures_awaited = picture_wanted.number;
+	pthread_cond_broadcast(&picture_changed);
+	pthread_mutex_unlock(&picture_lock);
+}
+
+void menu_close()
+{
+	if (!has_picture_thread)
+		return;
+	pthread_mutex_lock(&picture_lock);
+	pictures_quit = true;
+	pthread_cond_broadcast(&picture_changed);
+	pthread_mutex_unlock(&picture_lock);
+	pthread_join(picture_thread, NULL);
+	has_picture_thread = false;
 }
 
 void menu_open()
 {
+	// Without it, the list shows no pictures.
+	has_picture_thread = pthread_create(&picture_thread, NULL, load_pictures, NULL) == 0;
 	skin_open();
 	lang_load();
 	read_settings();
@@ -700,10 +799,11 @@ bool menu_choose()
 			pictures_due = true;
 			moved_at = now;
 		} else if (pictures_due && menu.view == VIEW_LIST && now - moved_at >= PICTURE_DELAY_MS) {
-			read_pictures();
+			request_pictures();
 			pictures_due = false;
-			changed = true;
 		}
+		if (take_pictures(false))
+			changed = true;
 		if (changed) {
 			const UINT32 start = now_ms();
 			draw_menu(screen);
@@ -725,7 +825,8 @@ void menu_show_loading()
 {
 	const UINT32 driver = nBurnDrvActive;
 	// The game may have been picked before its pictures were read.
-	read_pictures();
+	request_pictures();
+	take_pictures(true);
 	nBurnDrvActive = driver;
 	// Kept, as the core's texts aren't ours to ask for while it starts the game.
 	loading.name = text_of(DRV_FULLNAME);

@@ -5,6 +5,8 @@
 
 // Loads the fonts and looks for the games. The list says so if there are none.
 void menu_open();
+// Ends what menu_open started.
+void menu_close();
 // Lets the player pick a game and makes its driver the active one. False once they press both sticks in, or the display
 // fails.
 bool menu_choose();

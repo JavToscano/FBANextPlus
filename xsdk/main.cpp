@@ -271,6 +271,7 @@ int main()
 			roms_close();
 		}
 	}
+	menu_close();
 	menu_sound_close();
 	if (has_display)
 		video_close();

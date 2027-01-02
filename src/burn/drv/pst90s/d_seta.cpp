@@ -80,7 +80,7 @@ static INT32 watchdog_enable = 0;
 static INT32 watchdog = 0;
 static INT32 flipscreen;
 
-static INT32 DrvAxis[4];
+static UINT16 DrvAxis[4];
 static UINT16 DrvAnalogInput[4];
 static UINT8 DrvJoy1[16];
 static UINT8 DrvJoy2[16];
@@ -6262,12 +6262,12 @@ static void kiwame68kInit()
 
 	{
 		// give the game proper vectors
-		*((UINT16 *)(Drv68KROM + 0x00064)) = 0x0000;
-		*((UINT16 *)(Drv68KROM + 0x00066)) = 0x0dca;
+		*((UINT16 *)(Drv68KROM + 0x00064)) = BURN_ENDIAN_SWAP_INT16(0x0000);
+		*((UINT16 *)(Drv68KROM + 0x00066)) = BURN_ENDIAN_SWAP_INT16(0x0dca);
 
 		// get past backup ram error 
 		// the game never actually tests it before failing??
-		*((UINT16 *)(Drv68KROM + 0x136d2)) = 0x6052;
+		*((UINT16 *)(Drv68KROM + 0x136d2)) = BURN_ENDIAN_SWAP_INT16(0x6052);
 	}
 }
 
@@ -6313,7 +6313,7 @@ static void crazyfgt68kInit()
 	SekClose();
 
 	// Patch protection
-	*((UINT16*)(Drv68KROM + 0x1078)) = 0x4e71;
+	*((UINT16*)(Drv68KROM + 0x1078)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
 
 	BlandiaGfxRearrange(); // fix bg tiles
 }
@@ -9613,9 +9613,9 @@ static INT32 metafoxInit()
 	INT32 nRet = DrvInit(metafox68kInit, 8000000, SET_IRQLINES(3, NOIRQ2), NO_SPRITE_BUFFER, SET_GFX_DECODE(0, 1, -1));
 
 	if (nRet == 0) {
-		*((UINT16*)(Drv68KROM + 0x8ab1c)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x8ab1e)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x8ab20)) = 0x4e71;
+		*((UINT16*)(Drv68KROM + 0x8ab1c)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x8ab1e)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x8ab20)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
 	}
 
 	return nRet;

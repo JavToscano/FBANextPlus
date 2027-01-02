@@ -1877,22 +1877,27 @@ static void draw_layer_byline(INT32 start, INT32 finish, INT32 layer, INT32 forc
 	};
 
 	INT32 priority = 1 << forcelayer;
+	// Kept here, as the compiler would read them again after every pixel written.
+	const INT32 width = nScreenWidth;
+	const UINT16 *vram = ptr->vram;
+	const UINT8 *gfx = DrvGfxROM0;
+	const INT32 gfx_mask = graphics_mask[0];
 
 	for (INT32 sy = start; sy < finish; sy++)
 	{
-		UINT16 *dest = pTransDraw + (sy * nScreenWidth);
-		UINT8  *pri  = RamPrioBitmap + (sy * nScreenWidth);
+		UINT16 *dest = pTransDraw + (sy * width);
+		UINT8  *pri  = RamPrioBitmap + (sy * width);
 
 		INT32 scrollx_1 = scrollx;
 		if (ptr->enable_rowscroll) scrollx_1 += BURN_ENDIAN_SWAP_INT16(ptr->scroll[(sy+scrolly)&0x1ff]);
 		INT32 scrolly_1 = (scrolly + sy) & 0x1ff;
 		INT32 romoff_1 = (scrolly_1 & 0x07) << 3;
 
-		for (INT32 sx = 0; sx < nScreenWidth + 8; sx+=8)
+		for (INT32 sx = 0; sx < width + 8; sx+=8)
 		{
 			INT32 offs  = ((scrolly_1 / 8) * wide) + (((scrollx_1 + sx) / 8) & (wide - 1));
-			INT32 attr  = BURN_ENDIAN_SWAP_INT16(ptr->vram[(offs * 2) + 1]);
-			INT32 code  = BURN_ENDIAN_SWAP_INT16(ptr->vram[(offs * 2) + 0]) | ((attr & 0x8000) << 1);
+			INT32 attr  = BURN_ENDIAN_SWAP_INT16(vram[(offs * 2) + 1]);
+			INT32 code  = BURN_ENDIAN_SWAP_INT16(vram[(offs * 2) + 0]) | ((attr & 0x8000) << 1);
 			INT32 color =(attr & 0x007f) << 4;
 			INT32 flipy = attr & 0x0400;
 			INT32 flipx = attr & 0x0200;
@@ -1906,19 +1911,24 @@ static void draw_layer_byline(INT32 start, INT32 finish, INT32 layer, INT32 forc
 				if (flipy) romoff ^= 0x38;
 				if (flipx) x_xor = 7;
 
-				UINT8 *rom = DrvGfxROM0 + ((code & graphics_mask[0]) * 0x40) + romoff;
-				INT32 mask = transmask[layer][group][forcelayer];
+				const INT32 mask = transmask[layer][group][forcelayer];
+				// Nothing of the tile shows in this pass, as for most of them in one of the two.
+				if (mask == 0xffff) continue;
+
+				const UINT8 *rom = gfx + ((code & gfx_mask) * 0x40) + romoff;
 
 				INT32 xx = sx - (scrollx_1&0x7);
 
-				for (INT32 x = 0; x < 8; x++, xx++) {
-					if (xx < 0 || xx >= nScreenWidth) continue;
+				// The part of the tile's row that is on the screen.
+				const INT32 from = xx < 0 ? -xx : 0;
+				const INT32 to = xx > width - 8 ? width - xx : 8;
 
+				for (INT32 x = from; x < to; x++) {
 					INT32 pxl = rom[x ^ x_xor];
 					if (mask & (1 << pxl)) continue;
 
-					dest[xx] = pxl | color;
-					pri[xx] = priority;
+					dest[xx + x] = pxl | color;
+					pri[xx + x] = priority;
 				}
 			}
 		}
@@ -1927,6 +1937,9 @@ static void draw_layer_byline(INT32 start, INT32 finish, INT32 layer, INT32 forc
 
 static void DrawLayers(INT32 start, INT32 finish)
 {
+	// A frame that isn't shown costs no drawing.
+	if (pBurnDraw == NULL) return;
+
 	memset (RamPrioBitmap + (start * nScreenWidth), 0, nScreenWidth * (finish - start)); // clear priority
 
 	if (~nBurnLayer & 1) memset (pTransDraw + (start * nScreenWidth), 0, nScreenWidth * (finish - start) * sizeof(INT16));

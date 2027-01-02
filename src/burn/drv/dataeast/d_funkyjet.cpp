@@ -265,7 +265,7 @@ void __fastcall funkyjet_main_write_word(UINT32 address, UINT16 data)
 	}
 
 	if ((address & 0xfff800) == 0x180000) {
-		*((UINT16*)(DrvPrtRAM + (address & 0x7fe))) = BURN_ENDIAN_SWAP_INT16(data);
+		*((UINT16*)(DrvPrtRAM + (address & 0x7fe))) = data;	// read by the protection, not by the 68000
 		return;
 	}
 }
@@ -281,7 +281,11 @@ void __fastcall funkyjet_main_write_byte(UINT32 address, UINT8 data)
 	}
 
 	if ((address & 0xfff800) == 0x180000) {
+#ifdef LSB_FIRST
 		DrvPrtRAM[(address & 0x7ff)^1] = data;
+#else
+		DrvPrtRAM[address & 0x7ff] = data;
+#endif
 		return;
 	}
 }

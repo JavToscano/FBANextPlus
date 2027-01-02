@@ -9,6 +9,13 @@ static UINT8 DrvJoy1[8] = {0, };
 static UINT8 DrvJoy2[8] = {0, };
 static UINT8 DrvInp1[8] = {0, };
 static UINT8 DrvInp2[8] = {0, };
+// The switches are the bytes of 16-bit values.
+#ifdef LSB_FIRST
+#define DIP_BYTE(n)	(n)
+#else
+#define DIP_BYTE(n)	((n) ^ 1)
+#endif
+
 static UINT16 DrvInput[4] = {0, };
 
 static UINT8 *Mem = NULL, *MemEnd = NULL;
@@ -67,9 +74,9 @@ static struct BurnInputInfo gunbirdInputList[] = {
 	{"Service",	BIT_DIGITAL,	DrvInp1 + 4,	"service"},
 //	{"Tilt",		BIT_DIGITAL,	DrvInp1 + 6,	"tilt"},
 
-	{"Dip 1",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + 1,	"dip"},
-	{"Dip 2",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + 0,	"dip"},
-	{"Dip 3",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 3)) + 0,	"dip"},
+	{"Dip 1",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + DIP_BYTE(1),	"dip"},
+	{"Dip 2",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + DIP_BYTE(0),	"dip"},
+	{"Dip 3",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 3)) + DIP_BYTE(0),	"dip"},
 };
 
 STDINPUTINFO(gunbird)
@@ -108,10 +115,10 @@ static struct BurnInputInfo btlkroadInputList[] = {
 	{"Service",	BIT_DIGITAL,	DrvInp1 + 4,	"service"},
 //	{"Tilt",		BIT_DIGITAL,	DrvInp1 + 6,	"tilt"},
 
-	{"Dip 1",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + 1,	"dip"},
-	{"Dip 2",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + 0,	"dip"},
-	{"Region",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 3)) + 0,	"dip"},
-	{"Debug Dip",	BIT_DIPSWITCH,	((UINT8*)(DrvInput + 3)) + 1,	"dip"},
+	{"Dip 1",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + DIP_BYTE(1),	"dip"},
+	{"Dip 2",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 2)) + DIP_BYTE(0),	"dip"},
+	{"Region",		BIT_DIPSWITCH,	((UINT8*)(DrvInput + 3)) + DIP_BYTE(0),	"dip"},
+	{"Debug Dip",	BIT_DIPSWITCH,	((UINT8*)(DrvInput + 3)) + DIP_BYTE(1),	"dip"},
 };
 
 STDINPUTINFO(btlkroad)

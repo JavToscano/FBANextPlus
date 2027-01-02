@@ -91,12 +91,12 @@ STDDIPINFO(Backfire)
 
 void backfire_write_byte(UINT32 address, UINT8 data)
 {
-	Write16Byte(((UINT8*)deco16_pf_control[0]),	0x100000, 0x10001f) // 16-bit
+	Write16ByteControl(0,	0x100000, 0x10001f) // 16-bit
 	Write16Byte(deco16_pf_ram[0],		0x110000, 0x111fff) // 16-bit
 	Write16Byte(deco16_pf_ram[1],		0x114000, 0x115fff) // 16-bit
 	Write16Byte(deco16_pf_rowscroll[0],	0x120000, 0x120fff) // 16-bit
 	Write16Byte(deco16_pf_rowscroll[1],	0x124000, 0x124fff) // 16-bit
-	Write16Byte(((UINT8*)deco16_pf_control[1]),	0x130000, 0x13001f) // 16-bit
+	Write16ByteControl(1,	0x130000, 0x13001f) // 16-bit
 	Write16Byte(deco16_pf_ram[2],		0x140000, 0x141fff) // 16-bit
 	Write16Byte(deco16_pf_ram[3],		0x144000, 0x145fff) // 16-bit
 	Write16Byte(deco16_pf_rowscroll[2],	0x150000, 0x150fff) // 16-bit
@@ -116,12 +116,12 @@ void backfire_write_byte(UINT32 address, UINT8 data)
 
 void backfire_write_long(UINT32 address, UINT32 data)
 {
-	Write16Long(((UINT8*)deco16_pf_control[0]),	0x100000, 0x10001f) // 16-bit
+	Write16LongControl(0,	0x100000, 0x10001f) // 16-bit
 	Write16Long(deco16_pf_ram[0],		0x110000, 0x111fff) // 16-bit
 	Write16Long(deco16_pf_ram[1],		0x114000, 0x115fff) // 16-bit
 	Write16Long(deco16_pf_rowscroll[0],	0x120000, 0x120fff) // 16-bit
 	Write16Long(deco16_pf_rowscroll[1],	0x124000, 0x124fff) // 16-bit
-	Write16Long(((UINT8*)deco16_pf_control[1]),	0x130000, 0x13001f) // 16-bit
+	Write16LongControl(1,	0x130000, 0x13001f) // 16-bit
 	Write16Long(deco16_pf_ram[2],		0x140000, 0x141fff) // 16-bit
 	Write16Long(deco16_pf_ram[3],		0x144000, 0x145fff) // 16-bit
 	Write16Long(deco16_pf_rowscroll[2],	0x150000, 0x150fff) // 16-bit
@@ -153,12 +153,12 @@ void backfire_write_long(UINT32 address, UINT32 data)
 
 UINT8 backfire_read_byte(UINT32 address)
 {
-	Read16Byte(((UINT8*)deco16_pf_control[0]),	0x100000, 0x10001f) // 16-bit
+	Read16ByteControl(0,	0x100000, 0x10001f) // 16-bit
 	Read16Byte(deco16_pf_ram[0],		0x110000, 0x111fff) // 16-bit
 	Read16Byte(deco16_pf_ram[1],		0x114000, 0x115fff) // 16-bit
 	Read16Byte(deco16_pf_rowscroll[0],	0x120000, 0x120fff) // 16-bit
 	Read16Byte(deco16_pf_rowscroll[1],	0x124000, 0x124fff) // 16-bit
-	Read16Byte(((UINT8*)deco16_pf_control[1]),	0x130000, 0x13001f) // 16-bit
+	Read16ByteControl(1,	0x130000, 0x13001f) // 16-bit
 	Read16Byte(deco16_pf_ram[2],		0x140000, 0x141fff) // 16-bit
 	Read16Byte(deco16_pf_ram[3],		0x144000, 0x145fff) // 16-bit
 	Read16Byte(deco16_pf_rowscroll[2],	0x150000, 0x150fff) // 16-bit
@@ -179,12 +179,12 @@ UINT8 backfire_read_byte(UINT32 address)
 
 UINT32 backfire_read_long(UINT32 address)
 {
-	Read16Long(((UINT8*)deco16_pf_control[0]),	0x100000, 0x10001f) // 16-bit
+	Read16LongControl(0,	0x100000, 0x10001f) // 16-bit
 	Read16Long(deco16_pf_ram[0],		0x110000, 0x111fff) // 16-bit
 	Read16Long(deco16_pf_ram[1],		0x114000, 0x115fff) // 16-bit
 	Read16Long(deco16_pf_rowscroll[0],	0x120000, 0x120fff) // 16-bit
 	Read16Long(deco16_pf_rowscroll[1],	0x124000, 0x124fff) // 16-bit
-	Read16Long(((UINT8*)deco16_pf_control[1]),	0x130000, 0x13001f) // 16-bit
+	Read16LongControl(1,	0x130000, 0x13001f) // 16-bit
 	Read16Long(deco16_pf_ram[2],		0x140000, 0x141fff) // 16-bit
 	Read16Long(deco16_pf_ram[3],		0x144000, 0x145fff) // 16-bit
 	Read16Long(deco16_pf_rowscroll[2],	0x150000, 0x150fff) // 16-bit
@@ -439,9 +439,9 @@ static void simpl156_palette_recalc()
 
 	for (INT32 i = 0; i < 0x2000 / 4; i++)
 	{
-		INT32 r = (BURN_ENDIAN_SWAP_INT16(p[i]) >>  0) & 0x1f;
-		INT32 g = (BURN_ENDIAN_SWAP_INT16(p[i]) >>  5) & 0x1f;
-		INT32 b = (BURN_ENDIAN_SWAP_INT16(p[i]) >> 10) & 0x1f;
+		INT32 r = (BURN_ENDIAN_SWAP_INT32(p[i]) >>  0) & 0x1f;
+		INT32 g = (BURN_ENDIAN_SWAP_INT32(p[i]) >>  5) & 0x1f;
+		INT32 b = (BURN_ENDIAN_SWAP_INT32(p[i]) >> 10) & 0x1f;
 
 		r = (r << 3) | (r >> 2);
 		g = (g << 3) | (g >> 2);

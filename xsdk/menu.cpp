@@ -1,8 +1,10 @@
 // The games there are, how they're searched and filtered, and what the buttons do. screens.cpp draws it all.
 #include <algorithm>
+#include <dirent.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <time.h>
+#include <set>
 
 #include "burnint.h"
 #include "input.h"
@@ -25,6 +27,9 @@ enum {
 	// A direction held moves again after the first, then every one of the others.
 	FIRST_REPEAT_MS = 350,
 	REPEAT_MS = 50,
+	// Jumps by letter come slower, to be read, and their letter stays this long.
+	JUMP_REPEAT_MS = 200,
+	JUMP_SHOWN_MS = 700,
 	// Each drawing of the loading screen waits for the display, so not every ROM gets one.
 	LOADING_DRAW_MS = 100,
 	OPTION_COLUMNS = 3,
@@ -32,12 +37,25 @@ enum {
 };
 
 static const INT32 ALL = -1;
+static const INT32 FAVORITES = -2;
+static const INT32 RECENT = -3;
+// The games played last, the newest first, by driver name.
+static const char RECENT_FILE[] = "game:\\recent.txt";
+static const char RECENT_NEW_FILE[] = "game:\\recent.new";
+static std::vector<std::string> recent;
+static const size_t MOST_RECENT = 20;
 // Next to the program.
 static const char SETTINGS_FILE[] = "game:\\settings.txt";
+// Each favorite's driver name on a line, those whose .zip isn't there too.
+static const char FAVORITES_FILE[] = "game:\\favorites.txt";
+static const char FAVORITES_NEW_FILE[] = "game:\\favorites.new";
+static std::set<std::string> favorites;
 static bool language_chosen;
 
 const System systems[] = {
 	{ "All", ALL },
+	{ "Favorites", FAVORITES },
+	{ "Recent", RECENT },
 	{ "CPS1", HARDWARE_PREFIX_CAPCOM >> 24 },
 	{ "CPS2", HARDWARE_PREFIX_CPS2 >> 24 },
 	{ "CPS3", HARDWARE_PREFIX_CPS3 >> 24 },
@@ -197,8 +215,42 @@ struct ByYear {
 	}
 };
 
+// The pictures there are, by name, as opening one that isn't there leaves lines in the log. Under their lock, as the
+// thread that reads them looks here.
+static const char *const PICTURE_FOLDERS[] = { "titles", "previews" };
+static std::set<std::string> picture_files[2];
+static pthread_mutex_t picture_files_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void list_pictures()
+{
+	for (UINT32 i = 0; i < 2; i++) {
+		std::set<std::string> found;
+		DIR *folder = opendir((std::string("game:\\") + PICTURE_FOLDERS[i] + "\\").c_str());
+		if (folder) {
+			while (const struct dirent *entry = readdir(folder)) {
+				const std::string name = lower(entry->d_name);
+				if (name.size() > 4 && name.compare(name.size() - 4, 4, ".png") == 0)
+					found.insert(name.substr(0, name.size() - 4));
+			}
+			closedir(folder);
+		}
+		pthread_mutex_lock(&picture_files_lock);
+		picture_files[i].swap(found);
+		pthread_mutex_unlock(&picture_files_lock);
+	}
+}
+
+static bool has_picture(UINT32 folder, const std::string &name)
+{
+	pthread_mutex_lock(&picture_files_lock);
+	const bool found = picture_files[folder].count(lower(name)) != 0;
+	pthread_mutex_unlock(&picture_files_lock);
+	return found;
+}
+
 static void find_games()
 {
+	list_pictures();
 	const UINT32 start = now_ms();
 	const UINT32 zips = roms_scan();
 	menu.games.clear();
@@ -216,7 +268,18 @@ static void find_games()
 		entry.driver = nBurnDrvActive;
 		entry.name = text_of(DRV_FULLNAME);
 		entry.search = lower(entry.name + '\n' + text_of(DRV_NAME) + '\n' + text_of(DRV_MANUFACTURER));
+		// The keyboard has no "_", as ROM codes such as md_sonic do: a space finds it.
+		std::string code = lower(text_of(DRV_NAME));
+		if (code.find('_') != std::string::npos) {
+			std::replace(code.begin(), code.end(), '_', ' ');
+			entry.search += '\n' + code;
+		}
 		entry.year = atoi(text_of(DRV_DATE).c_str());
+		entry.favorite = favorites.count(text_of(DRV_NAME)) != 0;
+		if (entry.favorite)
+			per_system[SYSTEM_FAVORITES]++;
+		if (std::find(recent.begin(), recent.end(), text_of(DRV_NAME)) != recent.end())
+			per_system[SYSTEM_RECENT]++;
 		menu.games.push_back(entry);
 		per_system[0]++;
 		const INT32 system = system_index(BurnDrvGetHardwareCode());
@@ -273,8 +336,16 @@ static void apply_filters()
 	menu.shown.clear();
 	for (UINT32 i = 0; i < menu.games.size(); i++) {
 		nBurnDrvActive = menu.games[i].driver;
-		if (hardware != ALL && hardware != (INT32)((BurnDrvGetHardwareCode() & ~HARDWARE_PREFIX_CARTRIDGE) >> 24))
+		if (hardware == FAVORITES) {
+			if (!menu.games[i].favorite)
+				continue;
+		} else if (hardware == RECENT) {
+			if (std::find(recent.begin(), recent.end(), text_of(DRV_NAME)) == recent.end())
+				continue;
+		} else if (hardware != ALL
+				&& hardware != (INT32)((BurnDrvGetHardwareCode() & ~HARDWARE_PREFIX_CARTRIDGE) >> 24)) {
 			continue;
+		}
 		if (genre && !(BurnDrvGetGenreFlags() & genre))
 			continue;
 		if (set[ROW_PLAYERS] && BurnDrvGetMaxPlayers() < set[ROW_PLAYERS] + 1)
@@ -283,7 +354,17 @@ static void apply_filters()
 			continue;
 		menu.shown.push_back(i);
 	}
-	if (set[ROW_SORT]) {
+	if (hardware == RECENT) {
+		// By when they were played, whatever the sort order.
+		std::vector<UINT32> found;
+		found.swap(menu.shown);
+		for (size_t n = 0; n < recent.size(); n++)
+			for (size_t i = 0; i < found.size(); i++) {
+				nBurnDrvActive = menu.games[found[i]].driver;
+				if (recent[n] == BurnDrvGetTextA(DRV_NAME))
+					menu.shown.push_back(found[i]);
+			}
+	} else if (set[ROW_SORT]) {
 		ByYear order = { set[ROW_SORT] == 1 };
 		std::stable_sort(menu.shown.begin(), menu.shown.end(), order);
 	}
@@ -295,34 +376,202 @@ static void apply_filters()
 	select(row);
 }
 
-// The search looks through every game, whatever the filters are.
+// Whether the filters keep any game out of the list.
+static bool is_filtering()
+{
+	const INT32 *set = menu.choices.value;
+	return set[ROW_SYSTEM] || set[ROW_GENRE] || set[ROW_PLAYERS] || set[ROW_CLONES];
+}
+
+// The search looks through the games the list shows, in its order.
 static void find_results()
 {
 	const std::string query = lower(menu.query);
 	menu.results.clear();
-	for (UINT32 i = 0; i < menu.games.size(); i++)
+	for (UINT32 i = 0; i < menu.shown.size(); i++)
+		if (menu.games[menu.shown[i]].search.find(query) != std::string::npos)
+			menu.results.push_back(menu.shown[i]);
+	// The game whose ROM code was typed whole comes first.
+	for (UINT32 i = 1; i < menu.results.size(); i++) {
+		nBurnDrvActive = menu.games[menu.results[i]].driver;
+		std::string code = lower(text_of(DRV_NAME));
+		std::replace(code.begin(), code.end(), '_', ' ');
+		if (code == query) {
+			std::rotate(menu.results.begin(), menu.results.begin() + i, menu.results.begin() + i + 1);
+			break;
+		}
+	}
+	menu.filtered_out = false;
+	for (UINT32 i = 0; menu.results.empty() && is_filtering() && i < menu.games.size(); i++)
 		if (menu.games[i].search.find(query) != std::string::npos)
-			menu.results.push_back(i);
+			menu.filtered_out = true;
 	menu.first_result = 0;
 	select_result(0);
 }
 
-// Moves the list to the result picked, dropping the filters if they hide it.
+// Moves the list to the result picked, which is one of those it shows.
 static void go_to_result()
 {
 	const UINT32 game = menu.results[menu.result];
-	for (INT32 pass = 0; pass < 2; pass++) {
-		for (UINT32 i = 0; i < menu.shown.size(); i++)
-			if (menu.shown[i] == game) {
-				menu.first_row = 0;
-				select((INT32)i);
-				return;
-			}
-		const INT32 sort = menu.choices.value[ROW_SORT];
-		memset(&menu.choices, 0, sizeof menu.choices);
-		menu.choices.value[ROW_SORT] = sort;
+	for (UINT32 i = 0; i < menu.shown.size(); i++)
+		if (menu.shown[i] == game) {
+			menu.first_row = 0;
+			select((INT32)i);
+			return;
+		}
+}
+
+static void write_favorites()
+{
+	// Under another name first, so that switching the console off doesn't lose the list.
+	FILE *file = fopen(FAVORITES_NEW_FILE, "w");
+	bool written = file != NULL;
+	if (file) {
+		for (std::set<std::string>::const_iterator name = favorites.begin(); name != favorites.end(); ++name)
+			written = fprintf(file, "%s\n", name->c_str()) > 0 && written;
+		written = fclose(file) == 0 && written;
+	}
+	if (!written || rename(FAVORITES_NEW_FILE, FAVORITES_FILE) != 0)
+		xsdk_log_write("menu: the favorites couldn't be saved");
+}
+
+// Lines that can't be a driver's name are left out, so a damaged file does no harm.
+static void read_favorites()
+{
+	favorites.clear();
+	FILE *file = fopen(FAVORITES_FILE, "r");
+	if (!file)
+		return;
+	char line[64];
+	while (fgets(line, sizeof line, file)) {
+		const size_t length = strspn(line, "abcdefghijklmnopqrstuvwxyz0123456789_-");
+		if (length && (line[length] == '\0' || line[length] == '\r' || line[length] == '\n'))
+			favorites.insert(std::string(line, length));
+	}
+	fclose(file);
+}
+
+// Names one on each line, under another name first. Lines that can't be a driver's are left out when read.
+static void write_recent()
+{
+	FILE *file = fopen(RECENT_NEW_FILE, "w");
+	bool written = file != NULL;
+	if (file) {
+		for (size_t i = 0; i < recent.size(); i++)
+			written = fprintf(file, "%s\n", recent[i].c_str()) > 0 && written;
+		written = fclose(file) == 0 && written;
+	}
+	if (!written || rename(RECENT_NEW_FILE, RECENT_FILE) != 0)
+		xsdk_log_write("menu: the recent games couldn't be saved");
+}
+
+static void read_recent()
+{
+	recent.clear();
+	FILE *file = fopen(RECENT_FILE, "r");
+	if (!file)
+		return;
+	char line[64];
+	while (recent.size() < MOST_RECENT && fgets(line, sizeof line, file)) {
+		const size_t length = strspn(line, "abcdefghijklmnopqrstuvwxyz0123456789_-");
+		if (length && (line[length] == '\0' || line[length] == '\r' || line[length] == '\n'))
+			recent.push_back(std::string(line, length));
+	}
+	fclose(file);
+}
+
+void menu_played()
+{
+	const std::string name = text_of(DRV_NAME);
+	const UINT32 driver = nBurnDrvActive;
+	const std::vector<std::string>::iterator at = std::find(recent.begin(), recent.end(), name);
+	if (at != recent.end())
+		recent.erase(at);
+	recent.insert(recent.begin(), name);
+	if (recent.size() > MOST_RECENT)
+		recent.pop_back();
+	write_recent();
+	per_system[SYSTEM_RECENT] = 0;
+	for (size_t i = 0; i < menu.games.size(); i++) {
+		nBurnDrvActive = menu.games[i].driver;
+		if (std::find(recent.begin(), recent.end(), BurnDrvGetTextA(DRV_NAME)) != recent.end())
+			per_system[SYSTEM_RECENT]++;
+	}
+	if (menu.choices.value[ROW_SYSTEM] == SYSTEM_RECENT)
+		apply_filters();
+	nBurnDrvActive = driver;
+}
+
+// Without favorites or recent games, their tab isn't there to stay on.
+static void leave_empty_favorites()
+{
+	const INT32 system = menu.choices.value[ROW_SYSTEM];
+	if ((system == SYSTEM_FAVORITES || system == SYSTEM_RECENT) && !per_system[system]) {
+		menu.choices.value[ROW_SYSTEM] = 0;
 		apply_filters();
 	}
+}
+
+static void toggle_favorite()
+{
+	Entry &game = menu.games[menu.shown[menu.selected]];
+	nBurnDrvActive = game.driver;
+	const std::string name = text_of(DRV_NAME);
+	game.favorite = !game.favorite;
+	if (game.favorite) {
+		favorites.insert(name);
+		per_system[SYSTEM_FAVORITES]++;
+	} else {
+		favorites.erase(name);
+		per_system[SYSTEM_FAVORITES]--;
+	}
+	write_favorites();
+	if (game.favorite || menu.choices.value[ROW_SYSTEM] != SYSTEM_FAVORITES)
+		return;
+	// It leaves the favorites' list, and the next one takes its place.
+	const INT32 row = menu.selected;
+	apply_filters();
+	select(row);
+	leave_empty_favorites();
+}
+
+// What the games shown are jumped by: their first letter, or "#" for any other character, and their year when they're
+// sorted by it.
+static std::string group_of(INT32 row)
+{
+	const Entry &game = menu.games[menu.shown[row]];
+	if (menu.choices.value[ROW_SORT]) {
+		char year[12] = "?";
+		if (game.year)
+			snprintf(year, sizeof year, "%d", (int)game.year);
+		return year;
+	}
+	const char first = game.name.empty() ? '#' : (char)toupper((UINT8)game.name[0]);
+	return std::string(1, first >= 'A' && first <= 'Z' ? first : '#');
+}
+
+// To the first game of the next group, or of the previous one, wrapping at the ends.
+static void jump(INT32 by)
+{
+	const INT32 count = (INT32)menu.shown.size();
+	if (!count)
+		return;
+	INT32 row = menu.selected;
+	const std::string current = group_of(row);
+	if (by > 0) {
+		for (INT32 i = 0; i < count && group_of(row) == current; i++)
+			row = (row + 1) % count;
+	} else {
+		while (row > 0 && group_of(row - 1) == current)
+			row--;
+		row = (row ? row : count) - 1;
+		const std::string previous = group_of(row);
+		while (row > 0 && group_of(row - 1) == previous)
+			row--;
+	}
+	select(row);
+	menu.jump = group_of(row);
+	menu.jump_until = now_ms() + JUMP_SHOWN_MS;
 }
 
 // LB and RB go past the systems with no games.
@@ -365,6 +614,9 @@ static void to_results()
 	if (!menu.results.empty())
 		menu.in_results = true;
 }
+
+static void open_filters();
+static void step_system(INT32 by);
 
 static void move_key(UINT32 button)
 {
@@ -428,7 +680,13 @@ static void press_key()
 // True once a game is picked to play.
 static bool press_search(UINT32 button)
 {
-	if (button == MENU_X) {
+	if (button == MENU_PREVIOUS || button == MENU_NEXT) {
+		step_system(button == MENU_NEXT ? 1 : -1);
+		find_results();
+	} else if (button == MENU_SCAN) {
+		open_filters();
+		return false;
+	} else if (button == MENU_X) {
 		erase();
 	} else if (button == MENU_Y) {
 		type(' ');
@@ -465,6 +723,26 @@ static void show_row(INT32 row)
 	menu.option = menu.choices.value[menu.filter_row];
 }
 
+static void open_filters()
+{
+	menu.filters_from = menu.view;
+	menu.view = VIEW_FILTERS;
+	menu.before = menu.choices;
+	menu.in_options = false;
+	show_row(ROW_SYSTEM);
+}
+
+// Back to the list or the search, whichever opened them.
+static void close_filters()
+{
+	menu.view = menu.filters_from;
+	if (menu.view == VIEW_SEARCH) {
+		find_results();
+		if (menu.results.empty())
+			menu.in_results = false;
+	}
+}
+
 static void press_filters(UINT32 button)
 {
 	const INT32 count = option_count(menu.filter_row);
@@ -481,16 +759,16 @@ static void press_filters(UINT32 button)
 		} else {
 			menu.choices = menu.before;
 			apply_filters();
-			menu.view = VIEW_LIST;
+			close_filters();
 		}
 	} else if (button == MENU_START) {
-		menu.view = VIEW_LIST;
+		close_filters();
 	} else if (!menu.in_options) {
 		switch (button) {
 			case MENU_UP: show_row(menu.filter_row - 1); break;
 			case MENU_DOWN: show_row(menu.filter_row + 1); break;
 			case MENU_RIGHT: menu.in_options = true; break;
-			case MENU_ACCEPT: menu.view = VIEW_LIST; break;
+			case MENU_ACCEPT: close_filters(); break;
 		}
 	} else {
 		switch (button) {
@@ -527,6 +805,12 @@ static void read_settings()
 	char code[8];
 	int value;
 	while (fgets(line, sizeof line, file)) {
+		int sharp, scanlines, size;
+		if (sscanf(line, "picture=%d %d %d", &sharp, &scanlines, &size) == 3 && size >= 0 && size < VIDEO_SIZES) {
+			menu.sharp = sharp != 0;
+			menu.scanlines = scanlines != 0;
+			menu.picture_size = size;
+		}
 		if (sscanf(line, "sounds=%d", &value) == 1)
 			menu.sounds = value != 0;
 		if (sscanf(line, "language=%7s", code) == 1)
@@ -538,7 +822,7 @@ static void read_settings()
 	fclose(file);
 }
 
-static void write_settings()
+void menu_save_settings()
 {
 	FILE *file = fopen(SETTINGS_FILE, "w");
 	if (!file) {
@@ -546,6 +830,7 @@ static void write_settings()
 		return;
 	}
 	fprintf(file, "sounds=%d\n", menu.sounds ? 1 : 0);
+	fprintf(file, "picture=%d %d %d\n", menu.sharp ? 1 : 0, menu.scanlines ? 1 : 0, (int)menu.picture_size);
 	// Only once picked, so that until then it follows the console's.
 	if (language_chosen)
 		fprintf(file, "language=%s\n", lang_code(lang_get()));
@@ -565,7 +850,7 @@ static void press_settings(UINT32 button)
 			lang_set((lang_get() + step) % lang_count());
 			language_chosen = true;
 		}
-		write_settings();
+		menu_save_settings();
 	} else if (button == MENU_BACK || button == MENU_START) {
 		menu.view = VIEW_LIST;
 	}
@@ -592,17 +877,26 @@ static bool press(UINT32 button)
 		case MENU_PAGE_DOWN: select(menu.selected + LIST_ROWS); break;
 		case MENU_PREVIOUS: step_system(-1); break;
 		case MENU_NEXT: step_system(1); break;
+		case MENU_RANDOM:
+			if (count > 1) {
+				// Any but the one chosen.
+				const INT32 by = 1 + (INT32)(now_ms() % (UINT32)(count - 1));
+				select((menu.selected + by) % count);
+			}
+			break;
+		case MENU_LEFT: jump(-1); break;
+		case MENU_RIGHT: jump(1); break;
 		case MENU_SCAN:
 			find_games();
 			menu.shown.clear();
 			apply_filters();
+			leave_empty_favorites();
 			break;
-		case MENU_X:
-			menu.view = VIEW_FILTERS;
-			menu.before = menu.choices;
-			menu.in_options = false;
-			show_row(ROW_SYSTEM);
+		case MENU_BACK:
+			if (count)
+				toggle_favorite();
 			break;
+		case MENU_X: open_filters(); break;
 		case MENU_Y: open_search(); break;
 		case MENU_START: menu.view = VIEW_SETTINGS; menu.setting = SETTING_SOUNDS; break;
 		case MENU_ACCEPT: return count > 0;
@@ -631,11 +925,11 @@ static bool read_has_snap;
 static bool pictures_quit;
 
 // Its own, or else its parent's.
-static bool read_picture(const PictureRequest &request, const char *folder, UINT16 *pixels)
+static bool read_picture(const PictureRequest &request, UINT32 folder, UINT16 *pixels)
 {
 	for (UINT32 n = 0; n < 2; n++)
-		if (!request.names[n].empty() && png_read((std::string("game:\\") + folder + "\\" + request.names[n]
-				+ ".png").c_str(), pixels, request.width, PICTURE_HEIGHT))
+		if (!request.names[n].empty() && has_picture(folder, request.names[n]) && png_read((std::string("game:\\")
+				+ PICTURE_FOLDERS[folder] + "\\" + request.names[n] + ".png").c_str(), pixels, request.width, PICTURE_HEIGHT))
 			return true;
 	return false;
 }
@@ -655,8 +949,8 @@ static void *load_pictures(void *)
 		}
 		const PictureRequest request = picture_wanted;
 		pthread_mutex_unlock(&picture_lock);
-		const bool has_title = read_picture(request, "titles", title);
-		const bool has_snap = read_picture(request, "previews", snap);
+		const bool has_title = read_picture(request, 0, title);
+		const bool has_snap = read_picture(request, 1, snap);
 		pthread_mutex_lock(&picture_lock);
 		done = request.number;
 		// The player may have moved on meanwhile.
@@ -729,6 +1023,8 @@ void menu_open()
 	lang_load();
 	read_settings();
 	menu_sound_enable(menu.sounds);
+	read_favorites();
+	read_recent();
 	find_games();
 	apply_filters();
 }
@@ -744,7 +1040,7 @@ static MenuSound sound_of(UINT32 button, View from)
 	if (from == VIEW_SEARCH && button != MENU_BACK)
 		return MENU_SOUND_MOVE;
 	if (button == MENU_BACK)
-		// In the list it looks for new games.
+		// In the list it marks a favorite.
 		return from == VIEW_LIST ? MENU_SOUND_SELECT : MENU_SOUND_BACK;
 	return button == MENU_ACCEPT || button == MENU_X ? MENU_SOUND_SELECT : MENU_SOUND_MOVE;
 }
@@ -768,7 +1064,8 @@ bool menu_choose()
 			repeat_at = now + FIRST_REPEAT_MS;
 		else if ((held & before & repeating) && repeat_at && (INT32)(now - repeat_at) >= 0) {
 			pressed = held & repeating;
-			repeat_at = now + REPEAT_MS;
+			repeat_at = now + (menu.view == VIEW_LIST && (pressed & (MENU_LEFT | MENU_RIGHT))
+				? JUMP_REPEAT_MS : REPEAT_MS);
 		}
 		if (!(held & repeating))
 			repeat_at = 0;
@@ -780,6 +1077,8 @@ bool menu_choose()
 			if (!(pressed & button))
 				continue;
 			const View from = menu.view;
+			if (button != MENU_LEFT && button != MENU_RIGHT)
+				menu.jump.clear();
 			if (!press(button)) {
 				menu_sound_play(sound_of(button, from));
 				continue;
@@ -802,6 +1101,10 @@ bool menu_choose()
 		}
 		if (take_pictures(false))
 			changed = true;
+		if (!menu.jump.empty() && (INT32)(now - menu.jump_until) >= 0) {
+			menu.jump.clear();
+			changed = true;
+		}
 		if (changed) {
 			const UINT32 start = now_ms();
 			draw_menu(screen);
@@ -849,6 +1152,43 @@ void menu_loading_progress(UINT32 read, UINT32 total)
 	loading_drawn_ms = now;
 	draw_loading(screen, loading, read, total);
 	video_show(screen);
+}
+
+bool menu_ask_continue()
+{
+	static const char *const answers[2] = { "Continue", "Start over" };
+	INT32 choice = 0;
+	UINT32 before = ~0u;
+	bool changed = true;
+	for (;;) {
+		const UINT32 held = input_menu();
+		const UINT32 pressed = held & ~before;
+		before = held;
+		if (pressed & MENU_ACCEPT) {
+			menu_sound_play(MENU_SOUND_SELECT);
+			return choice == 0;
+		}
+		if (pressed & (MENU_UP | MENU_DOWN)) {
+			choice = !choice;
+			changed = true;
+			menu_sound_play(MENU_SOUND_MOVE);
+		}
+		// Over the loading screen, which is still in `screen`.
+		if (changed) {
+			draw_question(screen, "Continue where you left off?", answers, choice);
+			changed = false;
+		}
+		// As in menu_choose.
+		if (!video_show(screen))
+			return false;
+	}
+}
+
+void menu_apply_picture(VideoImage *image)
+{
+	image->sharp = menu.sharp;
+	image->scanlines = menu.scanlines;
+	image->size = (VideoSize)menu.picture_size;
 }
 
 bool menu_show_problem(const char *problem)

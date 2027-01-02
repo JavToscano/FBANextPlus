@@ -8,6 +8,13 @@
 extern "C" {
 #endif
 
+typedef enum {
+	VIDEO_CABINET,	// as large as fits in the cabinet's shape
+	VIDEO_STRETCHED,	// the whole screen
+	VIDEO_WHOLE_PIXELS,	// each of the image's a whole number of the screen's
+	VIDEO_SIZES,
+} VideoSize;
+
 typedef struct {
 	// The image the core draws, in R5G6B5.
 	uint32_t width;
@@ -18,6 +25,10 @@ typedef struct {
 	// The image lies on its side, its top to the left of the screen; then, upside down.
 	bool vertical;
 	bool flipped;
+	// How it's shown.
+	bool sharp;
+	bool scanlines;
+	VideoSize size;
 } VideoImage;
 
 // Opens the GPU and a 720p display. What goes wrong is logged.

@@ -57,7 +57,7 @@ static INT32 nZ80Cycles;
 inline static void CalcCol(INT32 idx)
 {
 	/* xBBBBBGGGGGRRRRR */
-	UINT16 nColour = RamPal[idx];
+	UINT16 nColour = BURN_ENDIAN_SWAP_INT16(RamPal[idx]);
 	INT32 r = (nColour & 0x001F) << 3;	r |= r >> 5;	// Red
 	INT32 g = (nColour & 0x03E0) >> 2;	g |= g >> 5;	// Green
 	INT32 b = (nColour & 0x7C00) >> 7;	b |= b >> 5;	// Blue
@@ -395,7 +395,7 @@ void __fastcall shadfrceWriteWordPalette(UINT32 sekAddress, UINT16 wordValue)
 {
 	sekAddress &= 0x7FFF;
 	sekAddress >>= 1;
-	RamPal[sekAddress] = wordValue;
+	RamPal[sekAddress] = BURN_ENDIAN_SWAP_INT16(wordValue);
 	CalcCol(sekAddress);
 }
 
@@ -861,10 +861,10 @@ static void tileBackground_0()
 		else 
 		if ( x >=0 && x <= (320-16) && y >= 0 && y <= (256-16)) {
 
-			UINT32 tileno = RamBg00[offs+1] & 0x3FFF;
+			UINT32 tileno = BURN_ENDIAN_SWAP_INT16(RamBg00[offs+1]) & 0x3FFF;
 			if (tileno == 0) continue;
 			
- 			UINT32 c = (RamBg00[offs] & 0x1F);
+ 			UINT32 c = (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x1F);
  			if (c & 0x10) c ^= 0x30;	// skip hole 
  			c <<= 6;
  			
@@ -873,10 +873,10 @@ static void tileBackground_0()
 			
 			UINT8 * pp = RamPri + y * 320 + x;
 			
-			if (RamBg00[offs] & 0x0080) {
+			if (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x0080) {
 				p += 320 * 15;
 				pp += 320 * 15;
-				if (RamBg00[offs] & 0x0040) {
+				if (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x0040) {
 	 				for (INT32 k=0;k<16;k++) {
 	 					
 		 				TILE_BG0_FLIPX_LINE
@@ -896,7 +896,7 @@ static void tileBackground_0()
 		 			}
 	 			}
  			} else {
- 				if (RamBg00[offs] & 0x0040) {
+ 				if (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x0040) {
 	 				for (INT32 k=0;k<16;k++) {
 	 					
 		 				TILE_BG0_FLIPX_LINE
@@ -919,10 +919,10 @@ static void tileBackground_0()
  			
 		} else {
 
-			UINT32 tileno = RamBg00[offs+1] & 0x3FFF;
+			UINT32 tileno = BURN_ENDIAN_SWAP_INT16(RamBg00[offs+1]) & 0x3FFF;
 			if (tileno == 0) continue;
 			
- 			UINT32 c = (RamBg00[offs] & 0x1F);
+ 			UINT32 c = (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x1F);
  			if (c & 0x10) c ^= 0x30;	// skip hole
  			c <<= 6;
  			
@@ -930,10 +930,10 @@ static void tileBackground_0()
 			UINT8 *d = RomGfx03 + (tileno << 8);
 			UINT8 * pp = RamPri + y * 320 + x;
 			
-			if (RamBg00[offs] & 0x0080) {
+			if (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x0080) {
 				p += 320 * 15;
 				pp += 320 * 15;
-				if (RamBg00[offs] & 0x0040) {
+				if (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x0040) {
 	 				for (INT32 k=0;k<16;k++) {
 	 					
 		 				TILE_BG0_FLIPX_LINE_E
@@ -953,7 +953,7 @@ static void tileBackground_0()
 		 			}
 	 			}
  			} else {
- 				if (RamBg00[offs] & 0x0040) {
+ 				if (BURN_ENDIAN_SWAP_INT16(RamBg00[offs]) & 0x0040) {
 	 				for (INT32 k=0;k<16;k++) {
 	 					
 		 				TILE_BG0_FLIPX_LINE_E
@@ -1006,8 +1006,8 @@ static void tileBackground_1()
 		else
 		if ( x >=0 && x <= (320-16) && y >= 0 && y <= (256-16)) {
 
-			UINT32 tileno = RamBg01[offs] & 0x0FFF;
- 			UINT32 c = ((RamBg01[offs] & 0xF000) >> 6) + (64 << 6);
+			UINT32 tileno = BURN_ENDIAN_SWAP_INT16(RamBg01[offs]) & 0x0FFF;
+ 			UINT32 c = ((BURN_ENDIAN_SWAP_INT16(RamBg01[offs]) & 0xF000) >> 6) + (64 << 6);
  			UINT16 * p = (UINT16 *) pBurnDraw + y * 320 + x;
 			UINT8 *d = RomGfx03 + (tileno << 8);
 			
@@ -1033,8 +1033,8 @@ static void tileBackground_1()
  				p += 320;
  			}
 		} else {
-			UINT32 tileno = RamBg01[offs] & 0x0FFF;
- 			UINT32 c = ((RamBg01[offs] & 0xF000) >> 6) + (64 << 6);
+			UINT32 tileno = BURN_ENDIAN_SWAP_INT16(RamBg01[offs]) & 0x0FFF;
+ 			UINT32 c = ((BURN_ENDIAN_SWAP_INT16(RamBg01[offs]) & 0xF000) >> 6) + (64 << 6);
  			UINT16 * p = (UINT16 *) pBurnDraw + y * 320 + x;
 			UINT8 *d = RomGfx03 + (tileno << 8);
 			
@@ -1088,10 +1088,10 @@ static void tileForeground()
 		else
 		if ( x >=0 && x < (320-8) && y >= 0 && y < (256-8)) {
 
-			UINT32 tileno = (RamFg[offs] & 0x00FF) | ((RamFg[offs+1] & 0x000F) << 8);
+			UINT32 tileno = (BURN_ENDIAN_SWAP_INT16(RamFg[offs]) & 0x00FF) | ((BURN_ENDIAN_SWAP_INT16(RamFg[offs+1]) & 0x000F) << 8);
 			if (tileno == 0) continue;
 			
- 			UINT32 c = (RamFg[offs+1] & 0x00F0) << 2;
+ 			UINT32 c = (BURN_ENDIAN_SWAP_INT16(RamFg[offs+1]) & 0x00F0) << 2;
  			UINT16 * p = (UINT16 *) pBurnDraw + y * 320 + x;
 			UINT8 *d = RomGfx01 + (tileno << 6);
 			
@@ -1110,10 +1110,10 @@ static void tileForeground()
  			}
 		} else {
 
-			UINT32 tileno = (RamFg[offs] & 0x00FF) | ((RamFg[offs+1] & 0x000F) << 8);
+			UINT32 tileno = (BURN_ENDIAN_SWAP_INT16(RamFg[offs]) & 0x00FF) | ((BURN_ENDIAN_SWAP_INT16(RamFg[offs+1]) & 0x000F) << 8);
 			if (tileno == 0) continue;
 			
- 			UINT32 c = (RamFg[offs+1] & 0x00F0) << 2;
+ 			UINT32 c = (BURN_ENDIAN_SWAP_INT16(RamFg[offs+1]) & 0x00F0) << 2;
  			UINT16 * p = (UINT16 *) pBurnDraw + y * 320 + x;
 			UINT8 *d = RomGfx01 + (tileno << 6);
 			
@@ -1369,15 +1369,15 @@ static void drawSprites()
 	INT32 hcount;
 	
 	while( source>=finish ) {
-		INT32 ypos = 0x100 - (((source[0] & 0x0003) << 8) | (source[1] & 0x00ff));
-		INT32 xpos = (((source[4] & 0x0001) << 8) | (source[5] & 0x00ff)) + 1;
-		INT32 tile = ((source[2] & 0x00ff) << 8) | (source[3] & 0x00ff);
-		INT32 height = (source[0] & 0x00e0) >> 5;
-		INT32 enable = ((source[0] & 0x0004));
-		INT32 flipx = ((source[0] & 0x0010) >> 4);
-		INT32 flipy = ((source[0] & 0x0008) >> 3);
-		INT32 pal = ((source[4] & 0x003e));
-		INT32 pri_mask = (source[4] & 0x0040) ? 0x02 : 0x00;
+		INT32 ypos = 0x100 - (((BURN_ENDIAN_SWAP_INT16(source[0]) & 0x0003) << 8) | (BURN_ENDIAN_SWAP_INT16(source[1]) & 0x00ff));
+		INT32 xpos = (((BURN_ENDIAN_SWAP_INT16(source[4]) & 0x0001) << 8) | (BURN_ENDIAN_SWAP_INT16(source[5]) & 0x00ff)) + 1;
+		INT32 tile = ((BURN_ENDIAN_SWAP_INT16(source[2]) & 0x00ff) << 8) | (BURN_ENDIAN_SWAP_INT16(source[3]) & 0x00ff);
+		INT32 height = (BURN_ENDIAN_SWAP_INT16(source[0]) & 0x00e0) >> 5;
+		INT32 enable = ((BURN_ENDIAN_SWAP_INT16(source[0]) & 0x0004));
+		INT32 flipx = ((BURN_ENDIAN_SWAP_INT16(source[0]) & 0x0010) >> 4);
+		INT32 flipy = ((BURN_ENDIAN_SWAP_INT16(source[0]) & 0x0008) >> 3);
+		INT32 pal = ((BURN_ENDIAN_SWAP_INT16(source[4]) & 0x003e));
+		INT32 pri_mask = (BURN_ENDIAN_SWAP_INT16(source[4]) & 0x0040) ? 0x02 : 0x00;
 			
 //		if ( (1 << pri_mask) & nSpriteEnable) {
 			

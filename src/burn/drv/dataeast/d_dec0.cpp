@@ -1792,15 +1792,22 @@ static void HbarrelI8751Write(UINT16 Data)
 
 // Video write functions
 
+// Applies a masked write to a word of the chip's memory, which is kept as the 68000 sees it.
+static UINT16 deco_bac06_write(UINT16 *Word, UINT16 Data, UINT16 Mask)
+{
+	UINT16 Value = (BURN_ENDIAN_SWAP_INT16(*Word) & Mask) + Data;
+	*Word = BURN_ENDIAN_SWAP_INT16(Value);
+	return Value;
+}
+
 static void deco_bac06_pf_control_0_w(INT32 Layer, UINT16 *Control0, INT32 Offset, UINT16 Data, UINT16 Mask)
 {
 	Offset &= 0x03;
 	
-	Control0[Offset] &= Mask;
-	Control0[Offset] += Data;
+	UINT16 Value = deco_bac06_write(Control0 + Offset, Data, Mask);
 
 	if (Offset == 2) {
-		DrvTileRamBank[Layer] = Control0[Offset] & 0x01;
+		DrvTileRamBank[Layer] = Value & 0x01;
 	}
 }
 
@@ -1808,23 +1815,21 @@ static void deco_bac06_pf_control_1_w(UINT16 *Control1, INT32 Offset, UINT16 Dat
 {
 	Offset &= 0x07;
 	
-	Control1[Offset] &= Mask;
-	Control1[Offset] += Data;
+	deco_bac06_write(Control1 + Offset, Data, Mask);
 }
 
 static UINT16 deco_bac06_pf_data_r(INT32 Layer, UINT16 *RAM, INT32 Offset, UINT16 Mask)
 {
 	if (DrvTileRamBank[Layer] & 0x01) Offset += 0x1000;
 
-	return RAM[Offset] & Mask;
+	return BURN_ENDIAN_SWAP_INT16(RAM[Offset]) & Mask;
 }
 
 static void deco_bac06_pf_data_w(INT32 Layer, UINT16 *RAM, INT32 Offset, UINT16 Data, UINT16 Mask)
 {
 	if (DrvTileRamBank[Layer] & 0x01) Offset += 0x1000;
 	
-	RAM[Offset] &= Mask;
-	RAM[Offset] += Data;
+	deco_bac06_write(RAM + Offset, Data, Mask);
 }
 
 // Normal hardware cpu memory handlers
@@ -2481,7 +2486,7 @@ void __fastcall Slyspy68KWriteWord(UINT32 a, UINT16 d)
 		case 0x300004:
 		case 0x300006: {		
 			UINT16 *Control0 = (UINT16*)DrvVideo2Ctrl0Ram;
-			Control0[(a - 0x300000) >> 1] = d;
+			Control0[(a - 0x300000) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			if (a == 0x300004) {
 				DrvTileRamBank[2] = d & 0x01;
 				if (DrvTileRamBank[2]) bprintf(PRINT_IMPORTANT, _T("68K Set Tile RAM Bank 2\n"));
@@ -2494,7 +2499,7 @@ void __fastcall Slyspy68KWriteWord(UINT32 a, UINT16 d)
 		case 0x300014:
 		case 0x300016: {		
 			UINT16 *Control1 = (UINT16*)DrvVideo2Ctrl1Ram;
-			Control1[(a - 0x300010) >> 1] = d;
+			Control1[(a - 0x300010) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			return;
 		}
 		
@@ -2588,7 +2593,7 @@ void __fastcall SlyspyProt68KWriteWord(UINT32 a, UINT16 d)
 		case 0x240004:
 		case 0x240006: {		
 			UINT16 *Control0 = (UINT16*)DrvVideo1Ctrl0Ram;
-			Control0[(a - 0x240000) >> 1] = d;
+			Control0[(a - 0x240000) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			if (a == 0x240004) {
 				DrvTileRamBank[1] = d & 0x01;
 				if (DrvTileRamBank[1]) bprintf(PRINT_IMPORTANT, _T("68K Set Tile RAM Bank 1\n"));
@@ -2601,7 +2606,7 @@ void __fastcall SlyspyProt68KWriteWord(UINT32 a, UINT16 d)
 		case 0x240014:
 		case 0x240016: {		
 			UINT16 *Control1 = (UINT16*)DrvVideo1Ctrl1Ram;
-			Control1[(a - 0x240010) >> 1] = d;
+			Control1[(a - 0x240010) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			return;
 		}
 		
@@ -2615,7 +2620,7 @@ void __fastcall SlyspyProt68KWriteWord(UINT32 a, UINT16 d)
 		case 0x248004:
 		case 0x248006: {		
 			UINT16 *Control0 = (UINT16*)DrvCharCtrl0Ram;
-			Control0[(a - 0x248000) >> 1] = d;
+			Control0[(a - 0x248000) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			if (a == 0x248004) {
 				DrvTileRamBank[0] = d & 0x01;
 				if (DrvTileRamBank[0]) bprintf(PRINT_IMPORTANT, _T("68K Set Tile RAM Bank 0\n"));
@@ -2628,7 +2633,7 @@ void __fastcall SlyspyProt68KWriteWord(UINT32 a, UINT16 d)
 		case 0x248014:
 		case 0x248016: {		
 			UINT16 *Control1 = (UINT16*)DrvCharCtrl1Ram;
-			Control1[(a - 0x248010) >> 1] = d;
+			Control1[(a - 0x248010) >> 1] = BURN_ENDIAN_SWAP_INT16(d);
 			return;
 		}
 		
@@ -3353,7 +3358,7 @@ static INT32 HbarrelInit()
 	Dec0Game = DEC0_GAME_HBARREL;
 	
 	UINT16 *Rom = (UINT16 *)Drv68KRom;
-	Rom[0xb68 >> 1] = 0x8008;
+	Rom[0xb68 >> 1] = BURN_ENDIAN_SWAP_INT16(0x8008);
 
 	BaddudesDoReset();
 

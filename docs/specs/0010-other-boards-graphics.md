@@ -47,19 +47,38 @@ through the emulated CPU, such as the program's own tables and buffers. The litt
 
 One pull request for each file, those with more games first.
 
-## Not decided yet
+## Looked at afterwards
 
-These differ too, but their pictures don't say which build is right. Look at them before changing anything:
+These differed too, but their pictures didn't say which build was right. All of them were wrong on the console, and now
+show the same images in both builds.
 
-- **CPS2's Phoenix editions, 16 games:** the first screen lacks Capcom's logo.
-- **CPS1:** `dinopic`, `dinopic2`, `dinotpic`, and slightly Strider's clones.
-- **Psikyo, 13 games,** such as Gunbird and Strikers 1945: the two builds are at different moments of the game.
-- `legion`, `cclimbr2`, `kozure` and `terrafb`; `ffantasy`, `hippodrm`, `secretag` and `slyspy`; `funkyjet`; `photoy2k`;
-  `darius2`; `blockout`; `angelkds`; `lans2004`; `kf10thep`; `gprider` and `aburner2`; `dragnblz` and `mjgtaste`;
-  `tetrbx`, `shinfz` and `desertbr`.
+| Games | Where it was |
+|---|---|
+| CPS2's Phoenix editions | Sprites written to memory, `capcom/d_cps2.cpp` |
+| `dinopic`, `dinopic2`, `dinotpic` | Bootleg registers, `capcom/d_cps1.cpp` |
+| Strider's clones | Star field, `capcom/cps_draw.cpp` |
+| Psikyo's 13 games | DIP switches and palette, `psikyo/` |
+| `legion`, `cclimbr2`, `kozure`, `terrafb` | Scroll registers, `pre90s/d_armedf.cpp` |
+| `ffantasy`, `hippodrm`, `secretag`, `slyspy` | Chip registers, `dataeast/d_dec0.cpp` |
+| `funkyjet` | Protection memory, `dataeast/d_funkyjet.cpp` |
+| `photoy2k` and other PGM games | ARM7 memory, `cpu/arm7_intf.cpp` |
+| `darius2`, Warrior Blade | Sprites, `taito/d_darius2.cpp` |
+| `blockout`, `agress` | Palette and bitmap, `pre90s/d_blockout.cpp` |
+| `angelkds` | Controls half cleared, `sega/d_angelkds.cpp` |
+| `lans2004`, `kf10thep` | Opcode tests, `neogeo/d_neogeo.cpp` |
+| `gprider`, `aburner2` | Alternate tile maps, `sega/sys16_gfx.cpp` |
+| `desertbr` | The System 18's second video chip, `sega/genesis_vid.cpp` |
+| `dragnblz`, `mjgtaste` | Tile ROM test window, `psikyo/d_psikyosh.cpp` |
+| `tetrbx`, `shinfz` | ROM decryption, `sega/d_sys16b.cpp` |
+
+## Still different
+
+Not part of this spec, and not looked at: 24 PGM games (among them `kovplus`, `killbld`, `olds`, `martmast`,
+`dmnfrnt`, `ddpdoj`), nine CPS3 games, `dunkshot`, `galspnbl`, `hotpinbl`, `gotcha`, `ppchamp`, `mcatadv`, `guwange`,
+`fullthrl`, `topspeed`, `kf2k3pcb` and `neocdz`.
 
 ## Done when
 
-- [ ] Each game in the table shows the same images in both builds, or is listed here with the reason.
-- [ ] Each of the undecided has been moved to the table, or crossed out with the reason.
+- [x] Each game in the table shows the same images in both builds, or is listed here with the reason.
+- [x] Each of the undecided has been moved to the table, or crossed out with the reason.
 - [ ] One game for each file has been played on a console.

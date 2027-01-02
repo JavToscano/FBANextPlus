@@ -21,6 +21,11 @@ You need an Xbox 360 that runs homebrew.
 
 Games aren't included.
 
+## High scores
+
+To keep high scores, copy FB Alpha's `hiscore.dat` into the `scores` folder, which appears beside `FBANextPlus.xex`
+after you open it once.
+
 ## Languages
 
 To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
@@ -30,7 +35,10 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 | In the list | |
 |---|---|
 | D-pad or left stick | Move |
+| Left / right | Previous / next letter |
 | A | Play |
+| B | Favorite |
+| Press the right stick | Random game |
 | X | Filters and sort order |
 | Y | Search |
 | LB / RB | Change system |
@@ -38,10 +46,14 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 | Back | Look for new games |
 | Start | Settings Page |
 
+Search by name or ROM code, such as `sf2`.
+
 | In the search | |
 |---|---|
 | A | Type, or play the game picked |
 | X / Y | Delete / space |
+| LB / RB | Change system |
+| Back | Filters and sort order |
 | Start | Go to the results |
 | B | Back |
 
@@ -49,7 +61,17 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 |---|---|
 | Back | Insert a coin |
 | Start | Start |
-| Press both sticks | Back to the list |
+| Press both sticks | Pause: resume, save, load or quit |
+
+Quit from the pause screen to continue later where you left off. The pause screen also has the game's options,
+its buttons, the picture and the volume. For cheats, copy FBA's `cheats` folder next to the `.xex`.
+
+| With wheels, guns and dials | |
+|---|---|
+| Left stick | Steer, aim or turn |
+| RT / LT | Accelerate / brake |
+| RT | Shoot |
+| Right stick | Turn the second dial |
 
 ---
 

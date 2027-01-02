@@ -467,7 +467,7 @@ void __fastcall cclimbr2_write_word(UINT32 address, UINT16 data)
 						((data & 0x4100) == 0x0000 && scroll_type == 6)) {
 						UINT16 *ram = (UINT16*)DrvTxRAM;
 						for (INT32 i = 0x10; i < 0x1000; i++) {
-							ram[i] = 0x0020;
+							ram[i] = BURN_ENDIAN_SWAP_INT16(0x0020);
 						}
 					}
 				}
@@ -1078,8 +1078,11 @@ static INT32 DrvDraw()
 	}
 
 	if (scroll_type != 1) {
-		UINT16 *ram = (UINT16*)DrvTxRAM;
-		if (scroll_type == 0 || scroll_type == 6) ram = DrvMcuCmd;
+		// Words 11 to 14, from the simulated microcontroller or from the 68000's memory.
+		UINT16 ram[15];
+		for (INT32 i = 11; i <= 14; i++) {
+			ram[i] = (scroll_type == 0 || scroll_type == 6) ? DrvMcuCmd[i] : BURN_ENDIAN_SWAP_INT16(((UINT16*)DrvTxRAM)[i]);
+		}
 
 		DrvScroll[2] = (ram[13] & 0xff) | ((ram[14] & 3) << 8);
 		DrvScroll[3] = (ram[11] & 0xff) | ((ram[12] & 1) << 8);

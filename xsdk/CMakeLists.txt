@@ -39,7 +39,7 @@ add_custom_command(OUTPUT "${LANG_HEADER}"
 	DEPENDS make_lang.py ${LANG_SOURCES} VERBATIM)
 set_source_files_properties(lang.cpp PROPERTIES OBJECT_DEPENDS "${LANG_HEADER}")
 
-add_executable(FBANextPlus main.cpp "${LANG_HEADER}" frontend.cpp input.cpp menu.cpp lang.cpp screens.cpp png.cpp roms.cpp skin.cpp skin_data.c)
+add_executable(FBANextPlus main.cpp "${LANG_HEADER}" frontend.cpp input.cpp menu.cpp lang.cpp screens.cpp png.cpp roms.cpp skin.cpp skin_data.c states.cpp state_files.cpp game_options.cpp pause.cpp cheats.cpp)
 target_include_directories(FBANextPlus PRIVATE "${FBA_ROOT}/src/intf/cd" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(FBANextPlus PRIVATE fba_core fba_zip fba_video)
 set_source_files_properties(main.cpp screens.cpp PROPERTIES

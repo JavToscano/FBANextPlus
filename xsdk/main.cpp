@@ -1,7 +1,12 @@
 // Shows the list of games and runs those picked from it. Pressing both sticks in ends a game, and then the program.
+#include <errno.h>
+#include <sys/stat.h>
 #include <time.h>
 
 #include "burnint.h"
+#include "cheats.h"
+#include "game_options.h"
+#include "hiscore.h"
 #include "input.h"
 #include "lang.h"
 #include "menu.h"
@@ -9,6 +14,7 @@
 #include "roms.h"
 #include "skin.h"
 #include "sound.h"
+#include "states.h"
 #include "video.h"
 
 extern "C" {
@@ -102,7 +108,8 @@ static bool is_steady()
 	return abs(nBurnFPS - DISPLAY_RATE) <= RATE_MARGIN;
 }
 
-static void run(UINT16 *pixels)
+// Runs the started game until a player presses both sticks in. False if the display fails first.
+static bool run(UINT16 *pixels)
 {
 	static INT16 sound[SOUND_RATE * 100 / SLOWEST_RATE * 2];
 	// Images due since the last refresh: a slower game's stays for another refresh now and then, to keep its speed.
@@ -138,13 +145,14 @@ static void run(UINT16 *pixels)
 		// With nothing new to show, there's no waiting for the display either.
 		if (drawn || !skipped) {
 			if (!video_show(pixels))
-				return;
+				return false;
 			add_time(&log.show, video_work_us());
 		}
 		if (log.drawn.count + log.skipped.count >= LOG_FRAMES)
 			report(&log);
 	}
 	report(&log);
+	return true;
 }
 
 enum Start {
@@ -182,7 +190,7 @@ static Start start_game()
 static bool open_menu_display()
 {
 	VideoImage image;
-	memset(&image, 0, sizeof image);
+	memset(&image, 0, sizeof image);	// smooth, as the cabinet's shape is the screen's
 	image.width = SKIN_WIDTH;
 	image.height = SKIN_HEIGHT;
 	image.aspect_x = 16;
@@ -192,7 +200,7 @@ static bool open_menu_display()
 
 // Runs the active driver. The menu stays on the display until the game has started, and is back on it afterwards, unless
 // the display fails. What kept the game from starting goes in problem.
-static bool play(char *problem, size_t size)
+static bool play(char *problem, size_t size, bool restarted, bool *restart)
 {
 	INT32 width, height, aspect_x, aspect_y;
 	BurnDrvGetFullSize(&width, &height);
@@ -209,6 +217,7 @@ static bool play(char *problem, size_t size)
 	nBurnBpp = 2;
 	nBurnPitch = width * nBurnBpp;
 	nBurnSoundRate = SOUND_RATE;
+	nInterpolation = 3;	// samples, such as voices and effects: linear sounds metallic in 1941
 	nFMInterpolation = 3;	// music chips run at their own rate, then are resampled: at ours, 1941's crackles
 	nBurnLayer = 0xFF;
 	nSpriteEnable = 0xFF;
@@ -224,9 +233,14 @@ static bool play(char *problem, size_t size)
 		(unsigned)((now_us() - start) / 1000), nBurnFPS / 100.0);
 	bool has_display = true;
 	if (status == STARTED) {
+		cheats_load();
+		menu_played();
+		time_t saved;
+		const bool go_on = !restarted && state_offered() && state_slot(STATE_AUTO, &saved) == SLOT_USED && menu_ask_continue();
 		input_open();
 		BurnRecalcPal();
 		VideoImage image;
+		menu_apply_picture(&image);
 		image.width = width;
 		image.height = height;
 		image.aspect_x = aspect_x;
@@ -236,14 +250,40 @@ static bool play(char *problem, size_t size)
 		video_close();
 		has_display = video_open(&image);
 		if (has_display) {
-			menu_sound_close();
-			// Without sound, the game still runs.
-			sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
-			run(pixels);
-			sound_close();
-			menu_sound_open();
-			video_close();
-			has_display = open_menu_display();
+			// A file that can't be loaded leaves the game at its start.
+			if (go_on)
+				state_load(STATE_AUTO);
+			for (;;) {
+				menu_sound_close();
+				// Without sound, the game still runs.
+				sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
+				sound_set_volume(game_options.volume);
+				// CPS1's, as 1941's music sounds metallic without it.
+				const UINT32 board = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
+				sound_set_soft(board == HARDWARE_CAPCOM_CPS1 || board == HARDWARE_CAPCOM_CPS1_GENERIC
+					|| board == HARDWARE_CAPCOM_CPSCHANGER);
+				const bool paused = run(pixels);
+				sound_close();
+				menu_sound_open();
+				video_close();
+				has_display = open_menu_display();
+				if (!has_display || !paused)
+					break;
+				const PauseResult picked = menu_pause(pixels, &image);
+				if (picked != PAUSE_RESUME) {
+					*restart = picked == PAUSE_RESTART;
+					// Left from the pause screen: kept, to continue from.
+					if (picked == PAUSE_QUIT && state_offered())
+						state_save(STATE_AUTO);
+					break;
+				}
+				menu_apply_picture(&image);
+				video_close();
+				has_display = video_open(&image);
+				if (!has_display)
+					break;
+				input_resume();
+			}
 		}
 	} else {
 		snprintf(problem, size, "%s", roms_problem()[0] ? roms_problem() : tr("The emulator couldn't start it"));
@@ -256,22 +296,36 @@ static bool play(char *problem, size_t size)
 	return has_display;
 }
 
+// The core saves into these and doesn't make them: high scores, and the settings of games that keep their own.
+static void make_save_folders()
+{
+	static const char *const folders[] = { "game:\\scores", "game:\\config", "game:\\config\\games" };
+	for (size_t i = 0; i < sizeof folders / sizeof folders[0]; i++)
+		if (mkdir(folders[i], 0777) != 0 && errno != EEXIST)
+			xsdk_log_write("saves: %s couldn't be made, error %d", folders[i], errno);
+}
+
 int main()
 {
 	xsdk_log_write("FBANextPlus " FBANEXTPLUS_VERSION);
 	BurnLibInit();
+	EnableHiscores = 1;
+	make_save_folders();
 	menu_open();
 	bool has_display = open_menu_display();
 	menu_sound_open();
 	while (has_display && menu_choose()) {
 		bool again = true;
+		bool restarted = false;
 		while (has_display && again) {
 			char problem[128] = "";
 			menu_show_loading();
 			roms_on_progress(menu_loading_progress);
-			has_display = play(problem, sizeof problem);
+			bool restart = false;
+			has_display = play(problem, sizeof problem, restarted, &restart);
 			roms_on_progress(NULL);
-			again = false;
+			again = restart;
+			restarted = restart;
 			if (has_display && problem[0]) {
 				xsdk_log_write("game: %s", problem);
 				again = menu_show_problem(problem);

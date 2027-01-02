@@ -84,7 +84,7 @@ inline static void genix_hack()
 
 static void palette_write(INT32 offset)
 {
-	UINT16 data = *((UINT16*)(DrvPalRAM + offset));
+	UINT16 data = BURN_ENDIAN_SWAP_INT16(*((UINT16*)(DrvPalRAM + offset)));
 
 	UINT8 r,g,b;
 
@@ -142,14 +142,14 @@ void __fastcall pirates_write_byte(UINT32 address, UINT8 data)
 void __fastcall pirates_write_word(UINT32 address, UINT16 data)
 {
 	if ((address & 0xfffc00) == 0x109c00) {
-		*((UINT16 *)(Drv68KRAM + (address & 0xfffe))) = data;
+		*((UINT16 *)(Drv68KRAM + (address & 0xfffe))) = BURN_ENDIAN_SWAP_INT16(data);
 		genix_hack();
 
 		return;
 	}
 
 	if ((address & 0xffc000) == 0x800000) {
-		*((UINT16 *)(DrvPalRAM + (address & 0x3ffe))) = data;
+		*((UINT16 *)(DrvPalRAM + (address & 0x3ffe))) = BURN_ENDIAN_SWAP_INT16(data);
 		palette_write(address & 0x3ffe);
 		return;
 	}
@@ -392,7 +392,7 @@ static INT32 DrvInit()
 	}
 
 	if (!strcmp(BurnDrvGetTextA(DRV_NAME), "pirates")) {
-		*((UINT16*)(Drv68KROM + 0x62c0)) = 0x6006; // bypass protection
+		*((UINT16*)(Drv68KROM + 0x62c0)) = BURN_ENDIAN_SWAP_INT16(0x6006); // bypass protection
 	} else {
 		is_genix = 1;
 	}

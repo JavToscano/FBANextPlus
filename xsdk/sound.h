@@ -15,6 +15,11 @@ enum {
 
 // The core makes made_samples stereo samples for each image, which play in the time of played_samples.
 bool sound_open(uint32_t made_samples, uint32_t played_samples);
+// Takes the edge off the highest notes, for a board whose music sounds metallic without it. Off until asked for, and
+// it stays as set.
+void sound_set_soft(bool soft);
+// In percent of the game's own, for the sound played from now on.
+void sound_set_volume(uint32_t percent);
 // Plays one image's sound, pairs of left and right. Never waits.
 void sound_play(const int16_t *samples);
 // Whether so little was waiting when the last image's sound arrived that the next image shouldn't take time to draw.

@@ -2053,12 +2053,12 @@ static void mcu_run(UINT8 dsw_setting)
 
 	if(start_helper & 1 && BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0x9000/2]) & 0x0200) // start 1
 	{
-		nmk16_mainram[0xef00/2]--;
+		nmk16_mainram[0xef00/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) - 1);
 		start_helper = start_helper & 2;
 	}
 	if(start_helper & 2 && BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0x9000/2]) & 0x0100) // start 2
 	{
-		nmk16_mainram[0xef00/2]--;
+		nmk16_mainram[0xef00/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) - 1);
 		start_helper = start_helper & 1;
 	}
 
@@ -2110,15 +2110,15 @@ static void mcu_run(UINT8 dsw_setting)
 		{
 			if(coin_count_frac[0] != 1)
 			{
-				nmk16_mainram[0xef02/2]+=coin_count[0];
-				if(coin_count_frac[0] == nmk16_mainram[0xef02/2])
+				nmk16_mainram[0xef02/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef02/2]) + coin_count[0]);
+				if(coin_count_frac[0] == BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef02/2]))
 				{
-					nmk16_mainram[0xef00/2]+=coin_count[0];
+					nmk16_mainram[0xef00/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) + coin_count[0]);
 					nmk16_mainram[0xef02/2] = 0;
 				}
 			}
 			else
-				nmk16_mainram[0xef00/2]+=coin_count[0];
+				nmk16_mainram[0xef00/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) + coin_count[0]);
 		}
 		input_pressed = (input_pressed & 0xfe) | 1;
 	}
@@ -2131,15 +2131,15 @@ static void mcu_run(UINT8 dsw_setting)
 		{
 			if(coin_count_frac[1] != 1)
 			{
-				nmk16_mainram[0xef02/2]+=coin_count[1];
-				if(coin_count_frac[1] == nmk16_mainram[0xef02/2])
+				nmk16_mainram[0xef02/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef02/2]) + coin_count[1]);
+				if(coin_count_frac[1] == BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef02/2]))
 				{
-					nmk16_mainram[0xef00/2]+=coin_count[1];
+					nmk16_mainram[0xef00/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) + coin_count[1]);
 					nmk16_mainram[0xef02/2] = 0;
 				}
 			}
 			else
-				nmk16_mainram[0xef00/2]+=coin_count[1];
+				nmk16_mainram[0xef00/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) + coin_count[1]);
 		}
 		input_pressed = (input_pressed & 0xfd) | 2;
 	}
@@ -2149,17 +2149,17 @@ static void mcu_run(UINT8 dsw_setting)
 	if(coin_input & 0x04) // service 1
 	{
 		if((input_pressed & 0x04) == 0)
-			nmk16_mainram[0xef00/2]++;
+			nmk16_mainram[0xef00/2] = BURN_ENDIAN_SWAP_INT16(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) + 1);
 		input_pressed = (input_pressed & 0xfb) | 4;
 	}
 	else
 		input_pressed = (input_pressed & 0xfb);
 
-	if(nmk16_mainram[0xef00/2] > 0 && nmk16_mainram[0x9000/2] & 0x8000) //enable start button
+	if(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0xef00/2]) > 0 && BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0x9000/2]) & 0x8000) //enable start button
 	{
 		if(coin_input & 0x08) // start 1
 		{
-			if((input_pressed & 0x08) == 0 && (!(nmk16_mainram[0x9000/2] & 0x0200))) // start 1
+			if((input_pressed & 0x08) == 0 && (!(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0x9000/2]) & 0x0200))) // start 1
 				start_helper = 1;
 
 			input_pressed = (input_pressed & 0xf7) | 8;
@@ -2169,8 +2169,8 @@ static void mcu_run(UINT8 dsw_setting)
 
 		if(coin_input & 0x10) // start 2
 		{
-			if((input_pressed & 0x10) == 0 && (!(nmk16_mainram[0x9000/2] & 0x0100))) // start 2
-				start_helper = (nmk16_mainram[0x9000/2] == 0x8000) ? (3) : (2);
+			if((input_pressed & 0x10) == 0 && (!(BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0x9000/2]) & 0x0100))) // start 2
+				start_helper = (BURN_ENDIAN_SWAP_INT16(nmk16_mainram[0x9000/2]) == 0x8000) ? (3) : (2);
 
 			input_pressed = (input_pressed & 0xef) | 0x10;
 		}
@@ -3224,11 +3224,11 @@ void __fastcall vandykeb_main_write_word(UINT32 address, UINT16 data)
 	switch (address)
 	{
 		case 0x080010:
-			*((UINT16 *)(DrvScrollRAM + 0x06)) = data;
+			*((UINT16 *)(DrvScrollRAM + 0x06)) = BURN_ENDIAN_SWAP_INT16(data);
 		return;
 
 		case 0x080012:
-			*((UINT16 *)(DrvScrollRAM + 0x04)) = data;
+			*((UINT16 *)(DrvScrollRAM + 0x04)) = BURN_ENDIAN_SWAP_INT16(data);
 		return;
 
 		case 0x080014:
@@ -3242,11 +3242,11 @@ void __fastcall vandykeb_main_write_word(UINT32 address, UINT16 data)
 		return;
 
 		case 0x08001a:
-			*((UINT16 *)(DrvScrollRAM + 0x02)) = data;
+			*((UINT16 *)(DrvScrollRAM + 0x02)) = BURN_ENDIAN_SWAP_INT16(data);
 		return;
 
 		case 0x08001c:
-			*((UINT16 *)(DrvScrollRAM + 0x00)) = data;
+			*((UINT16 *)(DrvScrollRAM + 0x00)) = BURN_ENDIAN_SWAP_INT16(data);
 		return;
 
 		case 0x08001e:
@@ -3336,7 +3336,7 @@ UINT16 __fastcall hachamf_main_read_word(UINT32 address)
 void __fastcall hachamf_main_write_word(UINT32 address, UINT16 data)
 {
 	if ((address & 0xffff0000) == 0xf0000) {
-		*((UINT16*)(Drv68KRAM + (address & 0xfffe))) = data;
+		*((UINT16*)(Drv68KRAM + (address & 0xfffe))) = BURN_ENDIAN_SWAP_INT16(data);
 		HachaRAMProt((address & 0xffff) >> 1);
 		return;
 	}
@@ -8622,8 +8622,8 @@ static INT32 HachamfLoadCallback()
 	}
 
 	{
-		*((UINT16*)(Drv68KROM + 0x048a)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x04aa)) = 0x4e71;
+		*((UINT16*)(Drv68KROM + 0x048a)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x04aa)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
 	}
 
 	SekInit(0, 0x68000);	
@@ -8713,13 +8713,13 @@ static INT32 StrahlLoadCallback()
 	}
 
 	{
-		*((UINT16*)(Drv68KROM + 0x79e)) = 0x4e71; // remove protection
-		*((UINT16*)(Drv68KROM + 0x7a0)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x7a2)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x8e0)) = 0x4e71; // force pass rom check
-		*((UINT16*)(Drv68KROM + 0x8e2)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x968)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x96a)) = 0x4e71;
+		*((UINT16*)(Drv68KROM + 0x79e)) = BURN_ENDIAN_SWAP_INT16(0x4e71); // remove protection
+		*((UINT16*)(Drv68KROM + 0x7a0)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x7a2)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x8e0)) = BURN_ENDIAN_SWAP_INT16(0x4e71); // force pass rom check
+		*((UINT16*)(Drv68KROM + 0x8e2)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x968)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x96a)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
 	}
 
 	SekInit(0, 0x68000);	

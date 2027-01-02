@@ -23,7 +23,13 @@ enum {
 static const float MOST_STRETCH = 0.005f;
 static const float LEVEL_SMOOTHING = 0.05f;
 
+// Two one-pole low-pass filters in a row, at 12 kHz: 1 - exp(-2 pi 12000 / 48000).
+static const float SOFTNESS = 0.792f;
+
 static bool is_open;
+static bool soft;
+static float filtered[2][2];
+static float volume = 1.0f;
 static uint32_t image_samples;
 static float normal_step;
 // Stereo samples not handed to the kernel yet, as they don't fill one of its frames or it had no room.
@@ -58,6 +64,7 @@ bool sound_open(uint32_t made_samples, uint32_t played_samples)
 	smooth_level = TARGET_SAMPLES;
 	position = 0.0f;
 	memset(input, 0, sizeof input);
+	memset(filtered, 0, sizeof filtered);
 	is_open = true;
 	return true;
 }
@@ -108,6 +115,29 @@ static void queue_pending(void)
 	memmove(pending, pending[used], pending_count * sizeof pending[0]);
 }
 
+void sound_set_soft(bool on)
+{
+	soft = on;
+}
+
+static float softened(float value, float state[2])
+{
+	state[0] += SOFTNESS * (value - state[0]);
+	state[1] += SOFTNESS * (state[0] - state[1]);
+	return state[1];
+}
+
+void sound_set_volume(uint32_t percent)
+{
+	volume = percent / 100.0f;
+}
+
+static float at_volume(int16_t sample)
+{
+	const float value = sample / 32768.0f * volume;
+	return value > 1.0f ? 1.0f : value < -1.0f ? -1.0f : value;
+}
+
 void sound_play(const int16_t *samples)
 {
 	if (!is_open)
@@ -131,8 +161,10 @@ void sound_play(const int16_t *samples)
 
 	const float step = normal_step * (1.0f + error * MOST_STRETCH);
 	for (uint32_t i = 0; i < image_samples; i++)
-		for (uint32_t side = 0; side < 2; side++)
-			input[KEPT_SAMPLES + i][side] = samples[i * 2 + side] / 32768.0f;
+		for (uint32_t side = 0; side < 2; side++) {
+			const float value = at_volume(samples[i * 2 + side]);
+			input[KEPT_SAMPLES + i][side] = soft ? softened(value, filtered[side]) : value;
+		}
 	while (position < image_samples) {
 		const uint32_t first = (uint32_t)position;
 		const float part = position - (float)first;

@@ -184,8 +184,8 @@ extern UINT8 GalDip[7];
 extern UINT8 GalInput[4];
 extern UINT8 GalReset;
 extern UINT8 GalFakeDip;
-extern INT32           GalAnalogPort0;
-extern INT32           GalAnalogPort1;
+extern UINT16           GalAnalogPort0;
+extern UINT16           GalAnalogPort1;
 
 extern UINT8 *GalMem;
 extern UINT8 *GalMemEnd;

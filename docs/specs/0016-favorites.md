@@ -16,6 +16,8 @@ Finding the few games one plays means searching or going through the whole list 
 - Add the texts to `xsdk/lang/en.txt` and `es.txt`, and the button to the list's footer and the README. Check that the
   footer still fits in Spanish.
 
+Among the filters' systems, "Favorites" stays with 0 games while there are none, as other systems do.
+
 ## Done when
 
 - [ ] Favorites are still there after closing the program and after Back rescans.

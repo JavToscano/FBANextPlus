@@ -88,7 +88,7 @@ static void draw_button(UINT16 *screen, INT32 x, INT32 middle, const char *butto
 {
 	const INT32 width = button_width(button);
 	UINT32 color = GREY;
-	if (!button[1])
+	if (!button[1] && button[0] >= 'A' && button[0] <= 'Z')
 		color = button[0] == 'A' ? GREEN : button[0] == 'B' ? RED : button[0] == 'X' ? BLUE : YELLOW;
 	skin_box(screen, x, middle - 14, width, 28, 14, BACKGROUND, color, 2);
 	skin_text(screen, FONT_SMALL, x, middle, width, ALIGN_CENTRE, color, button);
@@ -99,14 +99,19 @@ static void footer(UINT16 *screen, const Hint *hints, INT32 count)
 {
 	skin_fill(screen, 0, 648, SKIN_WIDTH, SKIN_HEIGHT - 648, BAND);
 	skin_fill(screen, 0, 648, SKIN_WIDTH, 2, LINE);
-	INT32 total = -28;
+	INT32 total = 0;
 	for (INT32 i = 0; i < count; i++) {
 		char buttons[32];
 		snprintf(buttons, sizeof buttons, "%s", hints[i].button);
 		for (char *button = strtok(buttons, " "); button; button = strtok(NULL, " "))
 			total += button_width(button) + 6;
-		total += 4 + skin_measure(FONT_TEXT, tr(hints[i].does)) + 28;
+		total += 4 + skin_measure(FONT_TEXT, tr(hints[i].does));
 	}
+	// Closer together when they're many, or long in some language.
+	INT32 gap = 28;
+	while (gap > 10 && total + gap * (count - 1) > RIGHT - LEFT)
+		gap -= 2;
+	total += gap * (count - 1);
 	INT32 x = (SKIN_WIDTH - total) / 2;
 	for (INT32 i = 0; i < count; i++) {
 		char buttons[32];
@@ -116,7 +121,7 @@ static void footer(UINT16 *screen, const Hint *hints, INT32 count)
 			x += button_width(button) + 6;
 		}
 		x += 4;
-		x += skin_text(screen, FONT_TEXT, x, FOOTER, 260, ALIGN_LEFT, WHITE, tr(hints[i].does)) + 28;
+		x += skin_text(screen, FONT_TEXT, x, FOOTER, 260, ALIGN_LEFT, WHITE, tr(hints[i].does)) + gap;
 	}
 }
 
@@ -282,6 +287,23 @@ static void draw_game(UINT16 *screen)
 	fact(screen, x + 28, 603, RIGHT - x - 56, "NOTE:", note);
 }
 
+// A letter or a year, four times the size of a title, over the list.
+static void draw_jump(UINT16 *screen)
+{
+	enum { SCALE = 4, HEIGHT = 40 };
+	static UINT16 small[SKIN_WIDTH * HEIGHT];
+	const INT32 width = skin_measure(FONT_TITLE, menu.jump.c_str()) + 4;
+	const INT32 box = width * SCALE + 48 > 200 ? width * SCALE + 48 : 200;
+	const INT32 x = LEFT + (566 - box) / 2, y = 300;
+	skin_box(screen, x, y, box, HEIGHT * SCALE + 16, 16, BACKGROUND, YELLOW, 4);
+	skin_fill(small, 0, 0, width, HEIGHT, BACKGROUND);
+	skin_text(small, FONT_TITLE, 0, HEIGHT / 2, width, ALIGN_CENTRE, WHITE, menu.jump.c_str());
+	const INT32 left = x + (box - width * SCALE) / 2;
+	for (INT32 row = 0; row < HEIGHT * SCALE; row++)
+		for (INT32 column = 0; column < width * SCALE; column++)
+			screen[(y + 8 + row) * SKIN_WIDTH + left + column] = small[row / SCALE * SKIN_WIDTH + column / SCALE];
+}
+
 static void draw_list(UINT16 *screen)
 {
 	background(screen);
@@ -309,16 +331,25 @@ static void draw_list(UINT16 *screen)
 		nBurnDrvActive = menu.games[menu.shown[at]].driver;
 		char players[16];
 		snprintf(players, sizeof players, "%dP", (int)BurnDrvGetMaxPlayers());
-		const INT32 left = badge(screen, LEFT + 528, y + 21, players, chosen ? ORANGE : GREY, chosen ? ORANGE_DARK : ROW);
+		INT32 left = badge(screen, LEFT + 528, y + 21, players, chosen ? ORANGE : GREY, chosen ? ORANGE_DARK : ROW);
+		if (menu.games[menu.shown[at]].favorite) {
+			// A diamond.
+			left -= 24;
+			for (INT32 line = -7; line <= 7; line++)
+				skin_fill(screen, left + 10 - (7 - abs(line)), y + 21 + line, 2 * (7 - abs(line)) + 1, 1, YELLOW);
+		}
 		skin_text(screen, FONT_TEXT, LEFT + 28, y + 21, left - LEFT - 38, ALIGN_LEFT, chosen ? ORANGE : WHITE,
 			upper(menu.games[menu.shown[at]].name).c_str());
 	}
 	scroll_bar(screen, LEFT + 550, 192, 426, menu.first_row, LIST_ROWS, count);
 	draw_game(screen);
+	if (!menu.jump.empty())
+		draw_jump(screen);
 
-	static const Hint hints[] = { { "A", "Play" }, { "X", "Filters" }, { "Y", "Search" }, { "LB RB", "System" },
-		{ "LT RT", "Page" }, { "BACK", "Rescan ROMs" }, { "START", "Settings" } };
-	footer(screen, hints, 7);
+	const Hint hints[] = { { "A", "Play" }, { "B", "Favorite" }, { "X", "Filters" }, { "Y", "Search" },
+		{ "LB RB", "System" }, { "LT RT", "Page" }, { "< >", menu.choices.value[ROW_SORT] ? "Year" : "Letter" },
+		{ "RS", "Random" }, { "BACK", "Rescan" }, { "START", "Settings" } };
+	footer(screen, hints, 10);
 }
 
 static void key_box(UINT16 *screen, INT32 x, INT32 y, INT32 width, const char *label, bool chosen, UINT32 color)
@@ -352,8 +383,19 @@ static void draw_search(UINT16 *screen)
 	for (INT32 i = 0; i < WIDE_KEYS; i++)
 		key_box(screen, LEFT + 20 + i * 165, 478, 156, tr(wide[i]), keys && menu.key == KEY_COLUMNS * LETTER_ROWS + i,
 			i == WIDE_KEYS - 1 ? GREEN : WHITE);
-	skin_text(screen, FONT_SMALL, LEFT + 20, 570, 488, ALIGN_CENTRE, GREY, tr("Looks in every system, for titles,"));
-	skin_text(screen, FONT_SMALL, LEFT + 20, 594, 488, ALIGN_CENTRE, GREY, tr("ROM names and makers."));
+	skin_text(screen, FONT_SMALL, LEFT + 20, 570, 488, ALIGN_CENTRE, GREY, tr("Looks in titles, ROM names and makers."));
+	std::string filters;
+	for (INT32 row = ROW_SYSTEM; row <= ROW_CLONES; row++)
+		if (menu.choices.value[row]) {
+			filters += filters.empty() ? "" : ", ";
+			// "Hidden" alone doesn't say what is.
+			if (row == ROW_CLONES || row == ROW_PLAYERS)
+				filters += std::string(row_name(row)) + ": ";
+			filters += option_name(row, menu.choices.value[row]);
+		}
+	if (!filters.empty())
+		skin_text(screen, FONT_SMALL, LEFT + 20, 598, 488, ALIGN_CENTRE, CYAN,
+			(std::string(tr("Filters")) + ": " + filters).c_str());
 
 	const INT32 x = 612;
 	const INT32 count = (INT32)menu.results.size();
@@ -364,7 +406,8 @@ static void draw_search(UINT16 *screen)
 	skin_text(screen, FONT_TEXT, RIGHT - 200, 158, 180, ALIGN_RIGHT, ORANGE,
 		(number(count) + " " + tr(count == 1 ? "match" : "matches")).c_str());
 	if (!count)
-		skin_text(screen, FONT_ROW, x, 300, RIGHT - x, ALIGN_CENTRE, GREY, tr("No games match. Delete a letter."));
+		skin_text(screen, FONT_ROW, x, 300, RIGHT - x, ALIGN_CENTRE, GREY,
+			tr(menu.filtered_out ? "The filters hide every result." : "No games match. Delete a letter."));
 	for (INT32 row = 0; row < RESULT_ROWS && menu.first_result + row < count; row++) {
 		const INT32 at = menu.first_result + row;
 		const INT32 y = 196 + row * 53;
@@ -380,12 +423,12 @@ static void draw_search(UINT16 *screen)
 
 	if (menu.in_results) {
 		static const Hint hints[] = { { "A", "Play" }, { "B", "Keyboard" }, { "X", "Delete" }, { "Y", "Space" },
-			{ "LT RT", "Page" } };
-		footer(screen, hints, 5);
+			{ "LB RB", "System" }, { "LT RT", "Page" }, { "BACK", "Filters" } };
+		footer(screen, hints, 7);
 	} else {
 		static const Hint hints[] = { { "A", "Type" }, { "B", "Close" }, { "X", "Delete" }, { "Y", "Space" },
-			{ "START", "Go to results" } };
-		footer(screen, hints, 5);
+			{ "LB RB", "System" }, { "BACK", "Filters" }, { "START", "Go to results" } };
+		footer(screen, hints, 7);
 	}
 }
 
@@ -461,6 +504,49 @@ static void draw_settings(UINT16 *screen)
 	skin_text(screen, FONT_SMALL, x, 414, width, ALIGN_CENTRE, GREY, tr("The games' own sound isn't changed."));
 
 	static const Hint hints[] = { { "A", "Change" }, { "B", "Back" } };
+	footer(screen, hints, 2);
+}
+
+void draw_question(UINT16 *screen, const char *question, const char *const answers[2], INT32 choice)
+{
+	const INT32 width = 600, height = 250, x = (SKIN_WIDTH - width) / 2, y = 200;
+	panel(screen, x, y, width, height, 64);
+	skin_text(screen, FONT_ROW, x + 20, y + 38, width - 40, ALIGN_CENTRE, WHITE, tr(question));
+	for (INT32 i = 0; i < 2; i++) {
+		row_box(screen, x + 30, y + 88 + i * 70, width - 60, 56, i == choice, true);
+		skin_text(screen, FONT_ROW, x + 30, y + 116 + i * 70, width - 60, ALIGN_CENTRE, i == choice ? ORANGE : WHITE,
+			tr(answers[i]));
+	}
+	static const Hint hints[] = { { "A", "Choose" } };
+	footer(screen, hints, 1);
+}
+
+void draw_rows(UINT16 *screen, const char *title, const std::vector<Row> &rows, INT32 chosen, INT32 first,
+	const std::string &message, const char *does)
+{
+	const INT32 count = (INT32)rows.size() < PAUSE_ROWS ? (INT32)rows.size() : (INT32)PAUSE_ROWS;
+	const INT32 width = 760, height = 88 + count * 52 + 44, x = (SKIN_WIDTH - width) / 2, y = (648 - height) / 2;
+	panel(screen, x, y, width, height, 64);
+	skin_text(screen, FONT_TITLE, x, y + 38, width, ALIGN_CENTRE, WHITE, tr(title));
+	for (INT32 i = 0; i < count; i++) {
+		const Row &row = rows[first + i];
+		const bool is_chosen = first + i == chosen;
+		const INT32 top = y + 80 + i * 52;
+		row_box(screen, x + 30, top, width - 60, 42, is_chosen, true);
+		const UINT32 color = is_chosen ? ORANGE : WHITE;
+		if (row.value.empty()) {
+			skin_text(screen, FONT_TEXT, x + 30, top + 21, width - 60, ALIGN_CENTRE, color, row.label.c_str());
+			continue;
+		}
+		skin_text(screen, FONT_TEXT, x + 50, top + 21, 370, ALIGN_LEFT, color, row.label.c_str());
+		const std::string value = row.changes && is_chosen ? "< " + row.value + " >" : row.value;
+		skin_text(screen, FONT_TEXT, x + 430, top + 21, width - 480, ALIGN_RIGHT, is_chosen ? ORANGE : GREY, value.c_str());
+	}
+	if ((INT32)rows.size() > count)
+		scroll_bar(screen, x + width - 24, y + 80, count * 52 - 10, first, count, (INT32)rows.size());
+	if (!message.empty())
+		skin_text(screen, FONT_TEXT, x + 20, y + height - 22, width - 40, ALIGN_CENTRE, YELLOW, message.c_str());
+	const Hint hints[] = { { "A", does }, { "B", "Back" } };
 	footer(screen, hints, 2);
 }
 
@@ -548,7 +634,7 @@ void draw_loading(UINT16 *screen, const Loading &game, UINT32 read, UINT32 total
 	skin_fill(screen, 0, 648, SKIN_WIDTH, SKIN_HEIGHT - 648, BAND);
 	skin_fill(screen, 0, 648, SKIN_WIDTH, 2, LINE);
 	skin_text(screen, FONT_TEXT, 0, FOOTER, SKIN_WIDTH, ALIGN_CENTRE, GREY,
-		tr("In a game, press both sticks in to come back to the list"));
+		tr("In a game, press both sticks in to pause"));
 }
 
 void draw_problem(UINT16 *screen, const Loading &game, const char *problem)

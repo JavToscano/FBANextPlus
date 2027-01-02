@@ -1050,13 +1050,15 @@ static INT32 Cps3Reset()
 		}
 	}
 	
-	if (cps3_dip & 0x80) {
-		EEPROM[0x11] = 0x100 + (EEPROM[0x11] & 0xff);
-		EEPROM[0x29] = 0x100 + (EEPROM[0x29] & 0xff);
-	} else {
-		EEPROM[0x11] = 0x000 + (EEPROM[0x11] & 0xff);
-		EEPROM[0x29] = 0x000 + (EEPROM[0x29] & 0xff);
-	}
+	// The widescreen setting, in both copies of the settings. Words are kept as cps3StereoDefaults writes them.
+#ifdef LSB_FIRST
+	const INT32 word = 1;
+#else
+	const INT32 word = 0;
+#endif
+	const UINT16 wide = (cps3_dip & 0x80) ? 0x100 : 0x000;
+	EEPROM[0x10 + word] = wide + (EEPROM[0x10 + word] & 0xff);
+	EEPROM[0x28 + word] = wide + (EEPROM[0x28 + word] & 0xff);
 
 	cps3_current_eeprom_read = 0;	
 	cps3SndReset();	

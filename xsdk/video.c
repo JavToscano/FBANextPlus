@@ -19,15 +19,18 @@ enum {
 	BEGIN_TIMEOUT_MS = 5000,
 	BLACK = 0xFF000000,
 	CORNERS = 6,
-	VERTEX_FLOATS = 4,
+	VERTEX_FLOATS = 6,
 	STRIDE_BYTES = VERTEX_FLOATS * 4,
 	UV_OFFSET_BYTES = 8,
+	LINES_OFFSET_BYTES = 16,
 	VERTICES_BYTES = CORNERS * STRIDE_BYTES,
 };
 
 static const XsdkVertexElement layout[] = {
 	{ .usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 0 },
 	{ .usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = UV_OFFSET_BYTES },
+	{ .usage = XSDK_USAGE_TEXCOORD, .usage_index = 1, .format = XSDK_VERTEX_FLOAT2,
+		.offset_bytes = LINES_OFFSET_BYTES },
 };
 
 static XsdkShader vertex_shader;
@@ -54,10 +57,20 @@ static bool make_rectangle(const VideoImage *image)
 	float across = 1.0f;
 	float up = 1.0f;
 	const float shape = (float)(image->aspect_x * screen_height) / (float)(image->aspect_y * screen_width);
-	if (shape < 1.0f)
-		across = shape;
-	else
-		up = 1.0f / shape;
+	if (image->size == VIDEO_CABINET) {
+		if (shape < 1.0f)
+			across = shape;
+		else
+			up = 1.0f / shape;
+	} else if (image->size == VIDEO_WHOLE_PIXELS) {
+		const uint32_t wide = image->vertical ? image->height : image->width;
+		const uint32_t high = image->vertical ? image->width : image->height;
+		uint32_t times = screen_width / wide < screen_height / high ? screen_width / wide : screen_height / high;
+		if (times == 0)
+			times = 1;
+		across = (float)(wide * times) / screen_width;
+		up = (float)(high * times) / screen_height;
+	}
 
 	static const float corners[CORNERS][2] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 0, 1 }, { 1, 0 }, { 1, 1 } };
 	float data[CORNERS][VERTEX_FLOATS];
@@ -75,6 +88,9 @@ static bool make_rectangle(const VideoImage *image)
 		data[i][1] = up * (1.0f - 2.0f * down) + 1.0f / (float)screen_height;
 		data[i][2] = u;
 		data[i][3] = v;
+		// The image's rows, which the shader darkens between. Half a row everywhere leaves all of it as it is.
+		data[i][4] = 0.0f;
+		data[i][5] = image->scanlines ? v * image->height : 0.5f;
 	}
 	vertices = xsdk_gpu_alloc(VERTICES_BYTES);
 	if (!vertices) {
@@ -106,8 +122,9 @@ bool video_open(const VideoImage *image)
 		if (!worked("xsdk_texture_create",
 				xsdk_texture_create(&textures[i], XSDK_FORMAT_R5G6B5, image->width, image->height, 1, false)))
 			return false;
-	const XsdkSampler sampler = { .mag_filter = XSDK_FILTER_LINEAR,
-		.min_filter = XSDK_FILTER_LINEAR,
+	const uint32_t filter = image->sharp ? XSDK_FILTER_POINT : XSDK_FILTER_LINEAR;
+	const XsdkSampler sampler = { .mag_filter = filter,
+		.min_filter = filter,
 		.mip_filter = XSDK_FILTER_POINT,
 		.address_u = XSDK_ADDRESS_CLAMP,
 		.address_v = XSDK_ADDRESS_CLAMP };

@@ -21,8 +21,17 @@ program has no way to ask for it.
 - Some drivers don't save all they need. Find them with the test bench: save, run, load, run again, and compare images
   and sound. Don't offer states for those, or fix them in a spec of their own.
 
+## Found
+
+- `xsdk/tests/run.sh -l` saves a state, starts the game again, loads it and compares the next 300 frames. Of 2,898
+  games, 1,871 go on the same and are offered states. The rest are listed in `xsdk/states_unsupported.h`; making them
+  work is [0022](0022-states-of-other-drivers.md).
+- Of eight state files FBANext saved, three load (`commandob`, `snowbrosd`, `wc90b1`). The others show as another
+  program's and aren't written over.
+- Only loading after starting the game again is tested, not loading in the game that saved.
+
 ## Done when
 
 - [ ] On a console, a state of `sf2`, `mslug`, `mvsc`, `sfiii3` and `1941` loads after closing the program.
-- [ ] The test bench reports which games continue the same after loading.
+- [x] The test bench reports which games continue the same after loading.
 - [ ] A damaged state file shows a message and the game goes on.

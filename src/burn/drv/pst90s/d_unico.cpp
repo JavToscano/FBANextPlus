@@ -12,10 +12,10 @@ static UINT8 DrvInputPort2[8]     = {0, 0, 0, 0, 0, 0, 0, 0};
 static UINT8 DrvDip[2]            = {0, 0};
 static UINT8 DrvInput[3]          = {0x00, 0x00, 0x00};
 static UINT8 DrvReset             = 0;
-static INT32 DrvAnalogPort0       = 0;
-static INT32 DrvAnalogPort1       = 0;
-static INT32 DrvAnalogPort2       = 0;
-static INT32 DrvAnalogPort3       = 0;
+static UINT16 DrvAnalogPort0       = 0;
+static UINT16 DrvAnalogPort1       = 0;
+static UINT16 DrvAnalogPort2       = 0;
+static UINT16 DrvAnalogPort3       = 0;
 
 static UINT8 *Mem                 = NULL;
 static UINT8 *MemEnd              = NULL;
@@ -1595,20 +1595,21 @@ static void Zeropnt2RenderLayer(INT32 Layer)
 	UINT32 Code;
 	
 	UINT32 *VideoRam = (UINT32*)DrvVideo0Ram;
-	UINT32 *ScrollRam = (UINT32*)DrvScrollRam;
+	// Written as 16 bits by the handlers, in this machine's order.
+	UINT16 *ScrollRam = (UINT16*)DrvScrollRam;
 	
-	UINT16 ScrollX = ScrollRam[0] & 0xffff;
-	UINT16 ScrollY = ScrollRam[0] >> 16;
+	UINT16 ScrollX = ScrollRam[0];
+	UINT16 ScrollY = ScrollRam[1];
 	
 	if (Layer == 1) {
-		ScrollX = ScrollRam[2] >> 16;
-		ScrollY = ScrollRam[5] & 0xffff;
+		ScrollX = ScrollRam[5];
+		ScrollY = ScrollRam[10];
 		VideoRam = (UINT32*)DrvVideo1Ram;
 	}
 	
 	if (Layer == 2) {
-		ScrollX = ScrollRam[2] & 0xffff;
-		ScrollY = ScrollRam[1] & 0xffff;
+		ScrollX = ScrollRam[4];
+		ScrollY = ScrollRam[2];
 		VideoRam = (UINT32*)DrvVideo2Ram;
 	}
 	

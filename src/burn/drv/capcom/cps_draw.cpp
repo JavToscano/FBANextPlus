@@ -210,8 +210,8 @@ static INT32 DrawStar(INT32 nLayer)
 		nStarColour = pStar[nStar];
 
 		if (nStarColour != 0x0F) {
-			nStarXPos = (((nStar >> 8) << 5) - *((INT16*)(CpsSaveReg[0] + 0x18 + (nLayer << 2))) + (nStarColour & 0x1F) - 64) & 0x01FF;
-			nStarYPos = ((nStar & 0xFF) - *((INT16*)(CpsSaveReg[0] + 0x1A + (nLayer << 2))) - 16) & 0xFF;
+			nStarXPos = (((nStar >> 8) << 5) - (INT16)BURN_ENDIAN_SWAP_INT16(*((INT16*)(CpsSaveReg[0] + 0x18 + (nLayer << 2)))) + (nStarColour & 0x1F) - 64) & 0x01FF;
+			nStarYPos = ((nStar & 0xFF) - (INT16)BURN_ENDIAN_SWAP_INT16(*((INT16*)(CpsSaveReg[0] + 0x1A + (nLayer << 2)))) - 16) & 0xFF;
 
 			if (nStarXPos < 384 && nStarYPos < 224) {
 				nStarColour = ((nStarColour & 0xE0) >> 1) + ((GetCurrentFrame() >> 4) & 0x0F);

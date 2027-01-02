@@ -2,6 +2,7 @@
 #define FBA_MENU_STATE_H
 
 // What menu.cpp keeps and screens.cpp draws.
+#include "states.h"
 #include <string>
 #include <vector>
 
@@ -58,6 +59,7 @@ struct Entry {
 	std::string name;
 	std::string search;	// its name, its .zip file's and its maker's, in lower case
 	INT32 year;
+	bool favorite;
 };
 
 // What the filters are set to: an index of each row's choices.
@@ -81,11 +83,21 @@ struct Menu {
 	INT32 key;	// the keyboard's: letters first, then the wide keys
 
 	Choices before;	// as they were when the filters were opened
+	View filters_from;	// the list or the search
+	// The filters alone leave no results for what's typed.
+	bool filtered_out;
+	// The letter or year jumped to, shown over the list until jump_until, in milliseconds. "" for none.
+	std::string jump;
+	UINT32 jump_until;
 	INT32 filter_row;
 	INT32 option;	// of filter_row's
 	bool in_options;
 
-	bool sounds;	// the menu's
+	bool sounds;
+	// How games' images are shown.
+	bool sharp;
+	bool scanlines;
+	INT32 picture_size;	// a VideoSize	// the menu's
 	INT32 setting;	// the row chosen
 
 	UINT16 title[PICTURE_WIDTH * PICTURE_HEIGHT];
@@ -96,9 +108,15 @@ struct Menu {
 };
 
 extern Menu menu;
+void menu_save_settings();
 
 extern const System systems[];
 extern const INT32 SYSTEMS;
+// The system after "All" that isn't one: the games marked as favorites.
+enum {
+	SYSTEM_FAVORITES = 1,
+	SYSTEM_RECENT = 2,
+};
 extern const char KEYS[];
 
 // A filter row's choices.
@@ -115,6 +133,23 @@ std::string family_names(INT32 flags);
 const char *system_of(UINT32 hardware);
 
 void draw_menu(UINT16 *screen);
+enum {
+	// As many as the pause screens show at once.
+	PAUSE_ROWS = 9,
+};
+
+// A line of a pause screen: a label, and what it's set to, which left and right change if `changes`.
+struct Row {
+	std::string label;
+	std::string value;
+	bool changes;
+};
+
+// A pause screen, over what's on screen. `does` is what A does on it.
+void draw_rows(UINT16 *screen, const char *title, const std::vector<Row> &rows, INT32 chosen, INT32 first,
+	const std::string &message, const char *does);
+// A question with two answers, over what's on screen.
+void draw_question(UINT16 *screen, const char *question, const char *const answers[2], INT32 choice);
 
 struct Loading {
 	std::string name;

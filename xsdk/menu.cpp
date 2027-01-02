@@ -25,8 +25,6 @@ enum {
 	// A direction held moves again after the first, then every one of the others.
 	FIRST_REPEAT_MS = 350,
 	REPEAT_MS = 50,
-	// Pictures are read once the list has been still this long, as the disk would hold it up.
-	PICTURE_DELAY_MS = 200,
 	// Each drawing of the loading screen waits for the display, so not every ROM gets one.
 	LOADING_DRAW_MS = 100,
 	OPTION_COLUMNS = 3,
@@ -757,7 +755,6 @@ bool menu_choose()
 	// What's held from before, such as the sticks that ended a game, has to be let go first.
 	UINT32 before = ~0u;
 	UINT32 repeat_at = 0;
-	UINT32 moved_at = now_ms();
 	bool pictures_due = true;
 	bool changed = true;
 	UINT32 screens = 0;
@@ -797,8 +794,9 @@ bool menu_choose()
 		if (pressed) {
 			changed = true;
 			pictures_due = true;
-			moved_at = now;
-		} else if (pictures_due && menu.view == VIEW_LIST && now - moved_at >= PICTURE_DELAY_MS) {
+		}
+		// Right away: they're read on another core, and only those of the last game asked for.
+		if (pictures_due && menu.view == VIEW_LIST) {
 			request_pictures();
 			pictures_due = false;
 		}

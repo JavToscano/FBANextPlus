@@ -46,7 +46,8 @@ it. It runs at about 54 images a second, with gaps in its sound. Once a frame th
 none is skipped for ten seconds.
 
 Street Fighter III had 1 sound gap, where it had 10. Street Fighter II, Marvel vs. Capcom and Iron Clad never skipped a
-frame. Dragon Blaze wasn't tried.
+frame. Dragon Blaze (`dragnblz`) ran at 51 images a second for its first ten seconds, with frames of up to 48 ms,
+and at 60 without gaps after them.
 
 In the bench, with three frames in four not drawn, no game stops. The slow games of the table above show the same images
 and sound the same; 279 others change some image, and 23 of them their sound.

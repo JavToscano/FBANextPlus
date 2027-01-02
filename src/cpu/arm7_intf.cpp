@@ -54,7 +54,8 @@ void Arm7Init( INT32 num ) // only one cpu supported
 	DebugCPU_ARM7Initted = 1;
 	
 	for (INT32 i = 0; i < 3; i++) {
-		membase[i] = (UINT8**)malloc(PAGE_COUNT * sizeof(UINT8*));
+		// Zeros: a page nothing is mapped to has to be NULL.
+		membase[i] = (UINT8**)calloc(PAGE_COUNT, sizeof(UINT8*));
 	}
 
 	CpuCheatRegister(num, &Arm7CheatCpuConfig);

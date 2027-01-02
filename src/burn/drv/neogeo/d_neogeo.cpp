@@ -12443,9 +12443,9 @@ static void sbpCallback()
 	}
 	
 	// stop the game overwriting the text layer data
-	ROM[0x2a6f8 / 2] = 0x4e71;
-	ROM[0x2a6fa / 2] = 0x4e71;
-	ROM[0x2a6fc / 2] = 0x4e71;
+	ROM[0x2a6f8 / 2] = BURN_ENDIAN_SWAP_INT16(0x4e71);
+	ROM[0x2a6fa / 2] = BURN_ENDIAN_SWAP_INT16(0x4e71);
+	ROM[0x2a6fc / 2] = BURN_ENDIAN_SWAP_INT16(0x4e71);
 	
 	nNeoTextROMSize[nNeoActiveSlot] = 0x20000;
 }

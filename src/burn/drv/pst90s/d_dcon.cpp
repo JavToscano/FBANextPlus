@@ -779,11 +779,11 @@ static INT32 SdgndmpsInit()
 	if (nRet == 0)
 	{
 		// Patch out protection?
-		*((UINT16 *)(Drv68KROM + 0x04de)) = 0x4245;
-		*((UINT16 *)(Drv68KROM + 0x04e0)) = 0x4e71;
-		*((UINT16 *)(Drv68KROM + 0x04e2)) = 0x4e71;
-		*((UINT16 *)(Drv68KROM + 0x1356)) = 0x4e71;
-		*((UINT16 *)(Drv68KROM + 0x1358)) = 0x4e71;
+		*((UINT16 *)(Drv68KROM + 0x04de)) = BURN_ENDIAN_SWAP_INT16(0x4245);
+		*((UINT16 *)(Drv68KROM + 0x04e0)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16 *)(Drv68KROM + 0x04e2)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16 *)(Drv68KROM + 0x1356)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16 *)(Drv68KROM + 0x1358)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
 	}
 
 	return nRet;

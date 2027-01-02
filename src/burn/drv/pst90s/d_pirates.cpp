@@ -392,7 +392,7 @@ static INT32 DrvInit()
 	}
 
 	if (!strcmp(BurnDrvGetTextA(DRV_NAME), "pirates")) {
-		*((UINT16*)(Drv68KROM + 0x62c0)) = 0x6006; // bypass protection
+		*((UINT16*)(Drv68KROM + 0x62c0)) = BURN_ENDIAN_SWAP_INT16(0x6006); // bypass protection
 	} else {
 		is_genix = 1;
 	}

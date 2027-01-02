@@ -549,7 +549,7 @@ static INT32 DrvInit()
 			if (BurnLoadRom(DrvGfxROM0 + 0x100000, 12, 1)) return 1;
 		} else {
 			// welltris 4 player hack (change ori 0030 to 0000
-			*((UINT16 *)(Drv68KROM + 0xB91E)) = 0x0000;
+			*((UINT16 *)(Drv68KROM + 0xB91E)) = BURN_ENDIAN_SWAP_INT16(0x0000);
 		}
 
 		DrvFixSprites();

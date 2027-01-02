@@ -8622,8 +8622,8 @@ static INT32 HachamfLoadCallback()
 	}
 
 	{
-		*((UINT16*)(Drv68KROM + 0x048a)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x04aa)) = 0x4e71;
+		*((UINT16*)(Drv68KROM + 0x048a)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x04aa)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
 	}
 
 	SekInit(0, 0x68000);	
@@ -8713,13 +8713,13 @@ static INT32 StrahlLoadCallback()
 	}
 
 	{
-		*((UINT16*)(Drv68KROM + 0x79e)) = 0x4e71; // remove protection
-		*((UINT16*)(Drv68KROM + 0x7a0)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x7a2)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x8e0)) = 0x4e71; // force pass rom check
-		*((UINT16*)(Drv68KROM + 0x8e2)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x968)) = 0x4e71;
-		*((UINT16*)(Drv68KROM + 0x96a)) = 0x4e71;
+		*((UINT16*)(Drv68KROM + 0x79e)) = BURN_ENDIAN_SWAP_INT16(0x4e71); // remove protection
+		*((UINT16*)(Drv68KROM + 0x7a0)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x7a2)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x8e0)) = BURN_ENDIAN_SWAP_INT16(0x4e71); // force pass rom check
+		*((UINT16*)(Drv68KROM + 0x8e2)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x968)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
+		*((UINT16*)(Drv68KROM + 0x96a)) = BURN_ENDIAN_SWAP_INT16(0x4e71);
 	}
 
 	SekInit(0, 0x68000);	

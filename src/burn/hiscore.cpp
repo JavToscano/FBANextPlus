@@ -426,39 +426,30 @@ void HiscoreInit()
 	_stprintf(szFilename, _T("%s%s.hi"), szAppHiscorePath, BurnDrvGetText(DRV_NAME));
 #endif
 
-	fp = _tfopen(szFilename, _T("r"));
-	INT32 Offset = 0;
+	fp = _tfopen(szFilename, _T("rb"));
 	if (fp) {
 		UINT32 nSize = 0;
-		
-		while (!feof(fp)) {
-			fgetc(fp);
-			nSize++;
-		}
-		
-		UINT8 *Buffer = (UINT8*)malloc(nSize);
-		rewind(fp);
-		
-		fgets((char*)Buffer, nSize, fp);
-		
 		for (UINT32 i = 0; i < nHiscoreNumRanges; i++) {
-			for (UINT32 j = 0; j < HiscoreMemRange[i].NumBytes; j++) {
-				HiscoreMemRange[i].Data[j] = Buffer[j + Offset];
-			}
-			Offset += HiscoreMemRange[i].NumBytes;
-			
-			HiscoreMemRange[i].Loaded = 1;
-			
-#if 1 && defined FBA_DEBUG
-			bprintf(PRINT_IMPORTANT, _T("Hi Score Memory Range %i Loaded from file\n"), i);
-#endif
-		}
-		
-		if (Buffer) {
-			free(Buffer);
-			Buffer = NULL;
+			nSize += HiscoreMemRange[i].NumBytes;
 		}
 
+		// A file too short, as one left by a full disk, is ignored.
+		UINT8 *Buffer = (UINT8*)malloc(nSize);
+		if (Buffer && fread(Buffer, 1, nSize, fp) == nSize) {
+			UINT32 Offset = 0;
+			for (UINT32 i = 0; i < nHiscoreNumRanges; i++) {
+				memcpy(HiscoreMemRange[i].Data, Buffer + Offset, HiscoreMemRange[i].NumBytes);
+				Offset += HiscoreMemRange[i].NumBytes;
+
+				HiscoreMemRange[i].Loaded = 1;
+
+#if 1 && defined FBA_DEBUG
+				bprintf(PRINT_IMPORTANT, _T("Hi Score Memory Range %i Loaded from file\n"), i);
+#endif
+			}
+		}
+
+		free(Buffer);
 		fclose(fp);
 	}
 	
@@ -538,10 +529,15 @@ void HiscoreApply()
 			HiscoreMemRange[i].ApplyNextFrame = 0;
 		}
 		
-		if (HiscoreMemRange[i].Loaded && HiscoreMemRange[i].Applied == APPLIED_STATE_NONE) {
+		if (HiscoreMemRange[i].Applied == APPLIED_STATE_NONE) {
 			cpu_open(HiscoreMemRange[i].nCpu);
 			if (cpu_read_byte(HiscoreMemRange[i].Address) == HiscoreMemRange[i].StartValue && cpu_read_byte(HiscoreMemRange[i].Address + HiscoreMemRange[i].NumBytes - 1) == HiscoreMemRange[i].EndValue) {
-				HiscoreMemRange[i].ApplyNextFrame = 1;
+				// With nothing to apply, the game has set its table up, and it can be saved.
+				if (HiscoreMemRange[i].Loaded) {
+					HiscoreMemRange[i].ApplyNextFrame = 1;
+				} else {
+					HiscoreMemRange[i].Applied = APPLIED_STATE_CONFIRMED;
+				}
 			}
 			cpu_close();
 		}
@@ -559,6 +555,14 @@ void HiscoreExit()
 		return;
 	}
 	
+	// A game left before it set its table up would lose the scores saved before.
+	for (UINT32 i = 0; i < nHiscoreNumRanges; i++) {
+		if (HiscoreMemRange[i].Applied != APPLIED_STATE_CONFIRMED) {
+			HiscoreDiscard();
+			return;
+		}
+	}
+
 	if (nCpuType == -1) set_cpu_type();
 	
 	TCHAR szFilename[MAX_PATH];
@@ -573,7 +577,7 @@ void HiscoreExit()
 	_stprintf(szFilename, _T("%s%s.hi"), szAppHiscorePath, BurnDrvGetText(DRV_NAME));
 #endif
 
-	FILE *fp = _tfopen(szFilename, _T("w"));
+	FILE *fp = _tfopen(szFilename, _T("wb"));
 	if (fp) {
 		for (UINT32 i = 0; i < nHiscoreNumRanges; i++) {
 			UINT8 *Buffer = (UINT8*)malloc(HiscoreMemRange[i].NumBytes);
@@ -591,8 +595,8 @@ void HiscoreExit()
 				Buffer = NULL;
 			}
 		}
+		fclose(fp);
 	}
-	fclose(fp);
 	
 	HiscoreDiscard();
 }

@@ -1,8 +1,10 @@
 // The games there are, how they're searched and filtered, and what the buttons do. screens.cpp draws it all.
 #include <algorithm>
+#include <dirent.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <time.h>
+#include <set>
 
 #include "burnint.h"
 #include "input.h"
@@ -197,8 +199,42 @@ struct ByYear {
 	}
 };
 
+// The pictures there are, by name, as opening one that isn't there leaves lines in the log. Under their lock, as the
+// thread that reads them looks here.
+static const char *const PICTURE_FOLDERS[] = { "titles", "previews" };
+static std::set<std::string> picture_files[2];
+static pthread_mutex_t picture_files_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void list_pictures()
+{
+	for (UINT32 i = 0; i < 2; i++) {
+		std::set<std::string> found;
+		DIR *folder = opendir((std::string("game:\\") + PICTURE_FOLDERS[i] + "\\").c_str());
+		if (folder) {
+			while (const struct dirent *entry = readdir(folder)) {
+				const std::string name = lower(entry->d_name);
+				if (name.size() > 4 && name.compare(name.size() - 4, 4, ".png") == 0)
+					found.insert(name.substr(0, name.size() - 4));
+			}
+			closedir(folder);
+		}
+		pthread_mutex_lock(&picture_files_lock);
+		picture_files[i].swap(found);
+		pthread_mutex_unlock(&picture_files_lock);
+	}
+}
+
+static bool has_picture(UINT32 folder, const std::string &name)
+{
+	pthread_mutex_lock(&picture_files_lock);
+	const bool found = picture_files[folder].count(lower(name)) != 0;
+	pthread_mutex_unlock(&picture_files_lock);
+	return found;
+}
+
 static void find_games()
 {
+	list_pictures();
 	const UINT32 start = now_ms();
 	const UINT32 zips = roms_scan();
 	menu.games.clear();
@@ -631,11 +667,11 @@ static bool read_has_snap;
 static bool pictures_quit;
 
 // Its own, or else its parent's.
-static bool read_picture(const PictureRequest &request, const char *folder, UINT16 *pixels)
+static bool read_picture(const PictureRequest &request, UINT32 folder, UINT16 *pixels)
 {
 	for (UINT32 n = 0; n < 2; n++)
-		if (!request.names[n].empty() && png_read((std::string("game:\\") + folder + "\\" + request.names[n]
-				+ ".png").c_str(), pixels, request.width, PICTURE_HEIGHT))
+		if (!request.names[n].empty() && has_picture(folder, request.names[n]) && png_read((std::string("game:\\")
+				+ PICTURE_FOLDERS[folder] + "\\" + request.names[n] + ".png").c_str(), pixels, request.width, PICTURE_HEIGHT))
 			return true;
 	return false;
 }
@@ -655,8 +691,8 @@ static void *load_pictures(void *)
 		}
 		const PictureRequest request = picture_wanted;
 		pthread_mutex_unlock(&picture_lock);
-		const bool has_title = read_picture(request, "titles", title);
-		const bool has_snap = read_picture(request, "previews", snap);
+		const bool has_title = read_picture(request, 0, title);
+		const bool has_snap = read_picture(request, 1, snap);
 		pthread_mutex_lock(&picture_lock);
 		done = request.number;
 		// The player may have moved on meanwhile.

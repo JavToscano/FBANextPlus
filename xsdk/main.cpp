@@ -1,7 +1,10 @@
 // Shows the list of games and runs those picked from it. Pressing both sticks in ends a game, and then the program.
+#include <errno.h>
+#include <sys/stat.h>
 #include <time.h>
 
 #include "burnint.h"
+#include "hiscore.h"
 #include "input.h"
 #include "lang.h"
 #include "menu.h"
@@ -256,10 +259,21 @@ static bool play(char *problem, size_t size)
 	return has_display;
 }
 
+// The core saves into these and doesn't make them: high scores, and the settings of games that keep their own.
+static void make_save_folders()
+{
+	static const char *const folders[] = { "game:\\scores", "game:\\config", "game:\\config\\games" };
+	for (size_t i = 0; i < sizeof folders / sizeof folders[0]; i++)
+		if (mkdir(folders[i], 0777) != 0 && errno != EEXIST)
+			xsdk_log_write("saves: %s couldn't be made, error %d", folders[i], errno);
+}
+
 int main()
 {
 	xsdk_log_write("FBANextPlus " FBANEXTPLUS_VERSION);
 	BurnLibInit();
+	EnableHiscores = 1;
+	make_save_folders();
 	menu_open();
 	bool has_display = open_menu_display();
 	menu_sound_open();

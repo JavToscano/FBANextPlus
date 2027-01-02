@@ -21,7 +21,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0011](0011-analog-controls.md) | Wheels, guns and dials, 147 games | Feature | | To do |
 | [0012](0012-frame-skipping.md) | Keep the speed of games that are too slow | Performance | | Done |
 | [0013](0013-second-thread.md) | Draw and play sound on another core | Performance | 0012 | Done |
-| [0014](0014-save-folders.md) | Keep scores and settings without preparing folders | Bug, ours | | To do |
+| [0014](0014-save-folders.md) | Keep scores and settings without preparing folders | Bug, ours | | Console test pending |
 | [0015](0015-pause.md) | Pause a game | Feature | | To do |
 | [0016](0016-favorites.md) | Favorite games | Feature | | To do |
 | [0017](0017-search-filters.md) | Filters in the search | Feature | | To do |

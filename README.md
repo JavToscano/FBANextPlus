@@ -21,6 +21,11 @@ You need an Xbox 360 that runs homebrew.
 
 Games aren't included.
 
+## High scores
+
+To keep high scores, copy FB Alpha's `hiscore.dat` into the `scores` folder, which appears beside `FBANextPlus.xex`
+after you open it once.
+
 ## Languages
 
 To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).

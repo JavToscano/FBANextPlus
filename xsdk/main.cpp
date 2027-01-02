@@ -16,8 +16,6 @@ extern "C" {
 }
 
 enum {
-	// How often the speed on screen, and in the log, is worked out.
-	SCREEN_FRAMES = 30,
 	// Images a second, in hundredths, as the core counts them.
 	DISPLAY_RATE = 6000,
 	SLOWEST_RATE = 2000,
@@ -84,10 +82,7 @@ static void run(UINT16 *pixels)
 	// Images due since the last refresh: a slower game's stays for another refresh now and then, to keep its speed.
 	const double images_per_refresh = is_steady() ? 1.0 : (double)nBurnFPS / DISPLAY_RATE;
 	double due = 0.0;
-	char text[128] = "";
-	Timing screen;
 	Timing log;
-	restart(&screen, now_us());
 	restart(&log, now_us());
 	while (input_read()) {
 		for (due += images_per_refresh; due >= 1.0; due -= 1.0) {
@@ -99,17 +94,12 @@ static void run(UINT16 *pixels)
 			BurnDrvFrame();
 			const UINT64 core = now_us() - start;
 			sound_play(sound);
-			add_frame(&screen, core);
 			add_frame(&log, core);
 		}
-		if (!video_show(pixels, text))
+		if (!video_show(pixels))
 			return;
 
 		const UINT64 now = now_us();
-		if (screen.frames >= SCREEN_FRAMES) {
-			describe(&screen, now, text, sizeof text);
-			restart(&screen, now);
-		}
 		if (log.frames >= LOG_FRAMES) {
 			char line[128];
 			describe(&log, now, line, sizeof line);

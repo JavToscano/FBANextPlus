@@ -8,7 +8,6 @@
 #include "xsdk/log.h"
 #include "xsdk/present.h"
 #include "xsdk/shader.h"
-#include "xsdk/text.h"
 #include "xsdk/texture.h"
 
 enum {
@@ -18,7 +17,6 @@ enum {
 	SWAP_INTERVAL = 1,
 	BEGIN_TIMEOUT_MS = 5000,
 	BLACK = 0xFF000000,
-	WHITE = 0xFFFFFFFF,
 	CORNERS = 6,
 	VERTEX_FLOATS = 4,
 	STRIDE_BYTES = VERTEX_FLOATS * 4,
@@ -100,8 +98,7 @@ bool video_open(const VideoImage *image)
 			xsdk_shader_load(&pixel_shader, game_frag.container, game_frag.container_bytes))
 		|| !worked("xsdk_shader_set_vertex_layout",
 			xsdk_shader_set_vertex_layout(&vertex_shader, layout, sizeof layout / sizeof layout[0],
-				(const uint32_t[]){ STRIDE_BYTES }))
-		|| !worked("xsdk_text_open", xsdk_text_open()))
+				(const uint32_t[]){ STRIDE_BYTES })))
 		return false;
 	for (uint32_t i = 0; i < BUFFERS; i++)
 		if (!worked("xsdk_texture_create",
@@ -120,7 +117,7 @@ bool video_open(const VideoImage *image)
 	return make_rectangle(image);
 }
 
-bool video_show(const uint16_t *pixels, const char *text)
+bool video_show(const uint16_t *pixels)
 {
 	uint32_t address;
 	if (!worked("xsdk_present_begin", xsdk_present_begin(&address, BEGIN_TIMEOUT_MS)))
@@ -136,8 +133,6 @@ bool video_show(const uint16_t *pixels, const char *text)
 	xsdk_gpu_set_texture(GAME_FRAG_SAMPLER_0_0, texture, &sampler_state);
 	xsdk_gpu_set_vertices(0, xsdk_gpu_address(vertices), VERTICES_BYTES);
 	xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, CORNERS);
-	if (text)
-		xsdk_text_draw(48, 32, 1, WHITE, text);
 	xsdk_gpu_resolve(address, screen_width, screen_height, BLACK);
 	xsdk_present_end();
 	return true;
@@ -153,7 +148,6 @@ uint32_t video_missed(void)
 void video_close(void)
 {
 	xsdk_present_close();
-	xsdk_text_close();
 	for (uint32_t i = 0; i < BUFFERS; i++)
 		xsdk_texture_free(&textures[i]);
 	xsdk_gpu_free(vertices);

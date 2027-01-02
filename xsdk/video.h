@@ -22,8 +22,8 @@ typedef struct {
 
 // Opens the GPU and a 720p display. What goes wrong is logged.
 bool video_open(const VideoImage *image);
-// Shows one image, and text over it if it isn't NULL. Waits for the display, which sets the game's pace.
-bool video_show(const uint16_t *pixels, const char *text);
+// Shows one image. Waits for the display, which sets the game's pace.
+bool video_show(const uint16_t *pixels);
 // Refreshes that had no new image to show.
 uint32_t video_missed(void);
 void video_close(void);

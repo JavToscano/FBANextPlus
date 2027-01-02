@@ -716,7 +716,7 @@ bool menu_choose()
 		}
 		// Even when nothing changed: a console left holding an image without new swaps can hang (xSDK's
 		// docs/HARDWARE.md). It waits for the display, which also paces this loop.
-		if (!video_show(screen, NULL))
+		if (!video_show(screen))
 			return false;
 	}
 }
@@ -735,7 +735,7 @@ void menu_show_loading()
 	loading_read = 0;
 	loading_drawn_ms = now_ms();
 	draw_loading(screen, loading, 0, 0);
-	video_show(screen, NULL);
+	video_show(screen);
 }
 
 void menu_loading_progress(UINT32 read, UINT32 total)
@@ -749,7 +749,7 @@ void menu_loading_progress(UINT32 read, UINT32 total)
 		return;
 	loading_drawn_ms = now;
 	draw_loading(screen, loading, read, total);
-	video_show(screen, NULL);
+	video_show(screen);
 }
 
 bool menu_show_problem(const char *problem)
@@ -765,7 +765,7 @@ bool menu_show_problem(const char *problem)
 		}
 		before = held;
 		// As in menu_choose.
-		if (!video_show(screen, NULL))
+		if (!video_show(screen))
 			return false;
 	}
 }

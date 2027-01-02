@@ -49,7 +49,7 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 |---|---|
 | Back | Insert a coin |
 | Start | Start |
-| Press both sticks | Pause, then resume or quit |
+| Press both sticks | Pause: resume, save, load or quit |
 
 ---
 

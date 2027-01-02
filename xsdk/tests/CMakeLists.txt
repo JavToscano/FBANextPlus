@@ -6,7 +6,7 @@ include(../core.cmake)
 target_compile_definitions(fba_core PUBLIC MAX_PATH=260)
 target_compile_options(fba_core PUBLIC "SHELL:-include stdint.h" -g1 -fno-omit-frame-pointer)
 
-add_executable(bench bench.cpp memory.cpp ../frontend.cpp ../roms.cpp)
+add_executable(bench bench.cpp memory.cpp ../frontend.cpp ../roms.cpp ../states.cpp)
 target_include_directories(bench PRIVATE include .. "${FBA_ROOT}/src/intf/cd")
 target_link_libraries(bench PRIVATE fba_core fba_zip)
 # BurnMalloc(INT32) and _BurnFree(void *) go through memory.cpp, and files through bench.cpp.

@@ -464,19 +464,45 @@ static void draw_settings(UINT16 *screen)
 	footer(screen, hints, 2);
 }
 
-void draw_pause(UINT16 *screen, INT32 choice)
+void draw_pause(UINT16 *screen, const Pause &pause)
 {
-	const INT32 width = 480, height = 250, x = (SKIN_WIDTH - width) / 2, y = 220;
+	const bool choosing = pause.view == PAUSE_CHOICES;
+	const INT32 count = choosing ? (INT32)pause.choices.size() : (INT32)STATE_SLOTS;
+	const INT32 width = 600, height = 110 + count * 66 + 50, x = (SKIN_WIDTH - width) / 2, y = (648 - height) / 2;
 	panel(screen, x, y, width, height, 64);
-	skin_text(screen, FONT_TITLE, x, y + 38, width, ALIGN_CENTRE, WHITE, tr("PAUSED"));
-	static const char *const choices[] = { "Resume", "Quit to the list" };
-	for (INT32 i = 0; i < 2; i++) {
-		row_box(screen, x + 30, y + 88 + i * 70, width - 60, 56, i == choice, true);
-		skin_text(screen, FONT_ROW, x + 30, y + 116 + i * 70, width - 60, ALIGN_CENTRE, i == choice ? ORANGE : WHITE,
-			tr(choices[i]));
+	const char *const title = choosing ? "PAUSED" : pause.view == PAUSE_LOAD ? "LOAD" : "SAVE";
+	skin_text(screen, FONT_TITLE, x, y + 38, width, ALIGN_CENTRE, WHITE, tr(title));
+	static const char *const choices[] = { "Resume", "Save", "Load", "Quit to the list" };
+	for (INT32 i = 0; i < count; i++) {
+		const bool chosen = i == (choosing ? pause.choice : pause.slot);
+		const INT32 top = y + 88 + i * 66;
+		row_box(screen, x + 30, top, width - 60, 52, chosen, true);
+		const UINT32 color = chosen ? ORANGE : WHITE;
+		if (choosing) {
+			skin_text(screen, FONT_ROW, x + 30, top + 26, width - 60, ALIGN_CENTRE, color, tr(choices[pause.choices[i]]));
+			continue;
+		}
+		char slot[32];
+		snprintf(slot, sizeof slot, "%s %d", tr("Slot"), (int)i + 1);
+		skin_text(screen, FONT_ROW, x + 52, top + 26, 160, ALIGN_LEFT, color, slot);
+		char when[32] = "";
+		const struct tm *const date = pause.slots[i] == SLOT_USED ? localtime(&pause.saved[i]) : NULL;
+		if (date)
+			strftime(when, sizeof when, "%Y-%m-%d %H:%M", date);
+		const char *const holds = pause.slots[i] == SLOT_EMPTY ? tr("Empty")
+			: pause.slots[i] == SLOT_FOREIGN ? tr("From another program") : when;
+		skin_text(screen, FONT_TEXT, x + 220, top + 26, width - 270, ALIGN_RIGHT, chosen ? ORANGE : GREY, holds);
 	}
-	static const Hint hints[] = { { "A", "Choose" }, { "B", "Resume" } };
-	footer(screen, hints, 2);
+	const char *const message = pause.view == PAUSE_REPLACE ? "Write over this slot?" : pause.message;
+	if (*message)
+		skin_text(screen, FONT_TEXT, x + 20, y + height - 30, width - 40, ALIGN_CENTRE, YELLOW, tr(message));
+	if (choosing) {
+		static const Hint hints[] = { { "A", "Choose" }, { "B", "Resume" } };
+		footer(screen, hints, 2);
+	} else {
+		static const Hint hints[] = { { "A", "Choose" }, { "B", "Back" } };
+		footer(screen, hints, 2);
+	}
 }
 
 void draw_menu(UINT16 *screen)

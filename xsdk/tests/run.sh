@@ -11,6 +11,7 @@ usage() {
 		  -j <jobs>     how many run at once (one for each processor)
 		  -g            guard each block of the games' memory, and fill the rest with garbage: finds more
 		  -s            draw only one frame in four, as when skipping frames
+	  -l            check save states: each game goes on, starts again, loads its state and goes on as before
 	  -p            make pictures of both builds, side by side, every 300 frames
 		  -o <folder>   where the results go (xsdk/build/tests/results)
 		  -b <folder>   also compare with the results saved there
@@ -26,12 +27,13 @@ before=
 jobs=
 pictures=
 options=()
-while getopts f:j:gspo:b:h option; do
+while getopts f:j:gslpo:b:h option; do
 	case $option in
 	f) options+=(-f "$OPTARG") ;;
 	j) jobs=$OPTARG ;;
 	g) options+=(-g) ;;
 	s) options+=(-s) ;;
+	l) options+=(-l) ;;
 	p) pictures=1 ;;
 	o) results=$OPTARG ;;
 	b) before=$OPTARG ;;

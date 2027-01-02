@@ -17,7 +17,17 @@ was measured.
 - Make the slowest part faster, without changing the games' images or sound.
 - If it can't be done, write here why, and leave it.
 
+## Found and done
+
+- Each frame drew the backgrounds even when it wasn't going to be shown, so skipping frames saved little. Now it
+  doesn't.
+- Drawing the backgrounds was the largest part: 46% of a frame on the computer the bench ran on, then the main CPU
+  with 29%. It now passes over tiles with nothing to draw and does less for each pixel.
+- In the bench's big-endian build, a drawn frame takes 11% less time and a skipped one 25% less, with the same images
+  and sound in 3,000 frames of the board's games.
+- Not measured on a console. It needed about 10% to reach 60 images a second.
+
 ## Done when
 
 - [ ] `gunforce` runs at 60 images a second on a console, without gaps in its sound.
-- [ ] The games of `d_m92.cpp` keep their hashes in the bench.
+- [x] The games of `d_m92.cpp` keep their hashes in the bench.

@@ -23,8 +23,8 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0013](0013-second-thread.md) | Draw and play sound on another core | Performance | 0012 | Done |
 | [0014](0014-save-folders.md) | Keep scores and settings without preparing folders | Bug, ours | | To do |
 | [0015](0015-pause.md) | Pause a game | Feature | | To do |
-| [0016](0016-favorites.md) | Favorite games | Feature | | To do |
-| [0017](0017-search-filters.md) | Filters in the search | Feature | | To do |
+| [0016](0016-favorites.md) | Favorite games | Feature | | Console test pending |
+| [0017](0017-search-filters.md) | Filters in the search | Feature | | Console test pending |
 | [0018](0018-save-states.md) | Save states | Feature | 0001, 0015 | To do |
 | [0019](0019-updates.md) | Updates from GitHub releases | Feature | A published release | To do |
 | [0020](0020-gunforce-speed.md) | Gunforce below full speed | Performance | 0001 | To do |

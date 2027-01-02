@@ -633,6 +633,18 @@ extern "C" INT32 BurnDrvInit()
 	return nReturnValue;
 }
 
+// After a BurnDrvInit that failed: undoes what it set up and frees what the driver took. The driver's own exit isn't
+// called, as many stop halfway and it would use chips that were never made.
+extern "C" void BurnDrvInitFailed()
+{
+	CheatExit();
+	HiscoreDiscard();
+	BurnStateExit();
+	nBurnCPUSpeedAdjust = 0x0100;
+	pBurnDrvPalette = NULL;
+	BurnExitMemoryManager();
+}
+
 // Exit game emulation
 extern "C" INT32 BurnDrvExit()
 {

@@ -210,6 +210,8 @@ void cps3SndReset()
 
 void cps3SndExit()
 {
+	if (!chip)
+		return;
 	BurnFree( chip->mix );
 	BurnFree( chip );
 }

@@ -594,6 +594,12 @@ void HiscoreExit()
 	}
 	fclose(fp);
 	
+	HiscoreDiscard();
+}
+
+// Forgets the ranges without saving them, as after a game that didn't start, whose memory can't be read.
+void HiscoreDiscard()
+{
 	nCpuType = -1;
 	nHiscoreNumRanges = 0;
 	

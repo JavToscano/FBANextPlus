@@ -26,6 +26,8 @@ Chips a driver did set up before failing keep their state. Check that the next g
 
 - [ ] With a damaged copy of each `.zip`, `outrun` and `simpsons` show the message and go back to the list.
 - [ ] The same with `sfiii3` and an unreadable BIOS.
-- [ ] `dsoccr94` and `aceattac`, which never start, don't crash.
-- [ ] After each of those, `sf2` and `mslug` start and sound the same as on their own.
-- [ ] Twenty failed starts in a row don't use up the memory.
+- [x] `dsoccr94` and `aceattac`, which never start, don't crash.
+- [x] After each of those, `sf2` and `mslug` start and sound the same as on their own.
+- [x] Twenty failed starts in a row don't use up the memory.
+
+Tried with the core built for this machine, not on a console.

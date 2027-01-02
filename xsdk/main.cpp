@@ -118,9 +118,15 @@ static void run(UINT16 *pixels)
 	}
 }
 
+enum Start {
+	STARTED,
+	FAILED,		// the driver gave up: BurnDrvInitFailed ends it
+	REFUSED,	// it started, but isn't run: BurnDrvExit ends it
+};
+
 // A driver gives its rate only as it starts, and some size their sound by it then, so those with another than the
-// display's start twice. The caller ends the game, whatever this returns.
-static INT32 start_game()
+// display's start twice.
+static Start start_game()
 {
 	nBurnFPS = DISPLAY_RATE;
 	nBurnSoundLen = samples_per_image();
@@ -130,7 +136,7 @@ static INT32 start_game()
 	if (status == 0 && nBurnFPS != DISPLAY_RATE) {
 		if (nBurnFPS < SLOWEST_RATE) {
 			xsdk_log_write("game: its rate, %d, is too slow", (int)nBurnFPS);
-			return 1;
+			return REFUSED;
 		}
 		nBurnSoundLen = samples_per_image();
 		BurnDrvExit();
@@ -139,9 +145,9 @@ static INT32 start_game()
 	}
 	if (status == 0 && roms_unread() > 0) {
 		xsdk_log_write("game: %u of its ROMs couldn't be read", (unsigned)roms_unread());
-		return 1;
+		return status == 0 ? REFUSED : FAILED;
 	}
-	return status;
+	return status == 0 ? STARTED : FAILED;
 }
 
 static bool open_menu_display()
@@ -184,11 +190,11 @@ static bool play(char *problem, size_t size)
 	}
 
 	const UINT64 start = now_us();
-	const INT32 status = start_game();
+	const Start status = start_game();
 	xsdk_log_write("game: started with status %d in %u ms, at %.2f images a second", (int)status,
 		(unsigned)((now_us() - start) / 1000), nBurnFPS / 100.0);
 	bool has_display = true;
-	if (status == 0) {
+	if (status == STARTED) {
 		input_open();
 		BurnRecalcPal();
 		VideoImage image;
@@ -213,7 +219,10 @@ static bool play(char *problem, size_t size)
 	} else {
 		snprintf(problem, size, "%s", roms_problem()[0] ? roms_problem() : tr("The emulator couldn't start it"));
 	}
-	BurnDrvExit();
+	if (status == FAILED)
+		BurnDrvInitFailed();
+	else
+		BurnDrvExit();
 	free(pixels);
 	return has_display;
 }

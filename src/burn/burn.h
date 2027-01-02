@@ -218,6 +218,7 @@ INT32 BurnLibExit();
 
 INT32 BurnDrvInit();
 INT32 BurnDrvExit();
+void BurnDrvInitFailed();
 
 INT32 BurnDrvCartridgeSetup(BurnCartrigeCommand nCommand);
 

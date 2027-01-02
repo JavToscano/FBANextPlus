@@ -2,6 +2,7 @@
 #define FBA_MENU_STATE_H
 
 // What menu.cpp keeps and screens.cpp draws.
+#include "states.h"
 #include <string>
 #include <vector>
 
@@ -126,6 +127,34 @@ std::string family_names(INT32 flags);
 const char *system_of(UINT32 hardware);
 
 void draw_menu(UINT16 *screen);
+enum PauseView {
+	PAUSE_CHOICES,
+	PAUSE_SAVE,
+	PAUSE_LOAD,
+	// Asks before writing over a slot.
+	PAUSE_REPLACE,
+};
+enum PauseChoice {
+	CHOICE_RESUME,
+	CHOICE_SAVE,
+	CHOICE_LOAD,
+	CHOICE_QUIT,
+};
+
+struct Pause {
+	PauseView view;
+	// The choices there are for the game, and the one chosen.
+	std::vector<PauseChoice> choices;
+	INT32 choice;
+	INT32 slot;
+	StateSlot slots[STATE_SLOTS];
+	time_t saved[STATE_SLOTS];
+	// "" for none.
+	const char *message;
+};
+
+// The pause screen's panel, over what's on screen.
+void draw_pause(UINT16 *screen, const Pause &pause);
 
 struct Loading {
 	std::string name;

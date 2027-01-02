@@ -123,7 +123,7 @@
 "[ OK ]" = "[ OK ]"
 "[ NOW ]" = "[ NOW ]"
 "[ WAIT ]" = "[ WAIT ]"
-"In a game, press both sticks in to come back to the list" = "In a game, press both sticks in to come back to the list"
+"In a game, press both sticks in to pause" = "In a game, press both sticks in to pause"
 
 # A game that didn't start.
 "LAUNCH ERROR" = "LAUNCH ERROR"
@@ -147,3 +147,20 @@
 ", and %u more" = ", and %u more"
 "There isn't enough memory" = "There isn't enough memory"
 "The emulator couldn't start it" = "The emulator couldn't start it"
+
+# The pause screen.
+"PAUSED" = "PAUSED"
+"Resume" = "Resume"
+"Quit to the list" = "Quit to the list"
+"SAVE" = "SAVE"
+"LOAD" = "LOAD"
+"Save" = "Save"
+"Load" = "Load"
+"Slot" = "Slot"
+"Empty" = "Empty"
+"From another program" = "From another program"
+"Saved." = "Saved."
+"The state couldn't be saved." = "The state couldn't be saved."
+"The state couldn't be loaded." = "The state couldn't be loaded."
+"Another program saved this one." = "Another program saved this one."
+"Write over this slot?" = "Write over this slot?"

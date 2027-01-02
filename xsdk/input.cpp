@@ -66,6 +66,8 @@ static UINT32 player_count;
 // The controller that last pressed A in the menu, and so chose the game, and each player's.
 static UINT32 chooser;
 static UINT32 controller_of[MAX_CONTROLLERS];
+// Each controller's buttons held since before the game was resumed.
+static UINT32 ignored[MAX_CONTROLLERS];
 
 struct NamedButton {
 	const char *name;
@@ -245,6 +247,7 @@ static UINT32 buttons_of(const BurnInputInfo *input, const NamedButton *fire)
 void input_open()
 {
 	seat_players();
+	memset(ignored, 0, sizeof ignored);
 	binding_count = 0;
 	switch_count = 0;
 	analog_count = 0;
@@ -351,6 +354,8 @@ bool input_read()
 	for (UINT32 player = 0; player < MAX_CONTROLLERS; player++) {
 		const UINT32 controller = controller_of[player];
 		held[controller] = read_controller(controller, &states[controller], taken_from_dpad[player]);
+		ignored[controller] &= held[controller];
+		held[controller] &= ~ignored[controller];
 		if ((held[controller] & LEAVE) == LEAVE)
 			return false;
 	}
@@ -361,6 +366,12 @@ bool input_read()
 	for (UINT32 i = 0; i < switch_count; i++)
 		*switches[i].value = switches[i].setting;
 	return true;
+}
+
+void input_resume()
+{
+	for (UINT32 controller = 0; controller < MAX_CONTROLLERS; controller++)
+		ignored[controller] = read_controller(controller);
 }
 
 UINT32 input_menu()

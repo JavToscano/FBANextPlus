@@ -58,7 +58,7 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 |---|---|
 | Back | Insert a coin |
 | Start | Start |
-| Press both sticks | Back to the list |
+| Press both sticks | Pause: resume, save, load or quit |
 
 | With wheels, guns and dials | |
 |---|---|

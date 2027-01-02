@@ -4,6 +4,8 @@
 //   -j <jobs>     how many run at once
 //   -g            guards each block of the game's memory, and fills what malloc gives with garbage
 //   -p <folder>   writes a picture every PICTURE_FRAMES there
+//   -l            saves a state after the frames, runs on, and checks that the game goes on the same after starting it again
+//                 and loading it
 #include <ctype.h>
 #include <dirent.h>
 #include <fcntl.h>
@@ -19,9 +21,12 @@
 #include "lang.h"
 #include "memory.h"
 #include "roms.h"
+#include "states.h"
 
 enum {
 	SAMPLE_FRAMES = 20,
+	// With -s, how long the game runs on from the state.
+	STATE_FRAMES = 300,
 	PICTURE_FRAMES = 300,
 	SOUND_RATE = 48000,
 	DEFAULT_RATE = 6000,
@@ -43,6 +48,7 @@ static volatile int frame;
 static UINT32 frames = 600;
 // Draws only one frame in four, as the program does when it falls behind.
 static bool skipping;
+static bool saving;
 static const char *picture_folder;
 static int results;	// where the lines go: the bench's own output
 
@@ -261,6 +267,106 @@ static INT32 start_driver()
 	return result;
 }
 
+static void set_inputs(const std::vector<Button> &buttons, const std::vector<Switch> &switches)
+{
+	for (size_t i = 0; i < buttons.size(); i++)
+		*buttons[i].value = pressed(buttons[i].name);
+	for (size_t i = 0; i < switches.size(); i++)
+		*switches[i].value = (*switches[i].value & ~switches[i].mask) | (switches[i].setting & switches[i].mask);
+}
+
+struct Run {
+	std::vector<UINT32> images;
+	std::vector<UINT32> sounds;
+	// How loud each sample's sound is: the sum of how far its values are from their mean.
+	std::vector<double> levels;
+};
+
+// STATE_FRAMES from `first`, with what they show and sound like every SAMPLE_FRAMES.
+static Run run_on(int first, const std::vector<Button> &buttons, const std::vector<Switch> &switches, UINT16 *image,
+	size_t pixels, INT16 *sound, size_t samples)
+{
+	Run run;
+	UINT32 sound_hash = HASH_START;
+	double level = 0;
+	for (frame = first; frame < first + STATE_FRAMES; frame++) {
+		set_inputs(buttons, switches);
+		pBurnDraw = (UINT8 *)image;
+		pBurnSoundOut = sound;
+		BurnDrvFrame();
+		sound_hash = hash(sound_hash, sound, samples);
+		double mean = 0;
+		for (size_t i = 0; i < samples; i++)
+			mean += sound[i];
+		mean /= samples;
+		for (size_t i = 0; i < samples; i++)
+			level += sound[i] > mean ? sound[i] - mean : mean - sound[i];
+		if ((frame - first) % SAMPLE_FRAMES == SAMPLE_FRAMES - 1) {
+			run.images.push_back(hash(HASH_START, image, pixels));
+			run.sounds.push_back(sound_hash);
+			run.levels.push_back(level / (SAMPLE_FRAMES * samples));
+			sound_hash = HASH_START;
+			level = 0;
+		}
+	}
+	return run;
+}
+
+// How many samples differ, and the first that does.
+static void add_differences(const char *what, const std::vector<UINT32> &before, const std::vector<UINT32> &after)
+{
+	int count = 0;
+	int first = -1;
+	for (size_t i = 0; i < before.size(); i++) {
+		if (before[i] != after[i]) {
+			count++;
+			if (first < 0)
+				first = (int)i;
+		}
+	}
+	add(" %s=%d:%d", what, count, first);
+}
+
+static void check_state(const std::vector<Button> &buttons, const std::vector<Switch> &switches, UINT16 *image,
+	size_t pixels, INT16 *sound, size_t samples)
+{
+	const int saved_at = frame;
+	std::string state;
+	stage = "save";
+	if (!state_write(state)) {
+		add(" saved=nothing");
+		return;
+	}
+	add(" saved=%u", (unsigned)state.size());
+	stage = "run-on";
+	const Run before = run_on(saved_at, buttons, switches, image, pixels, sound, samples);
+	stage = "restart";
+	BurnDrvExit();
+	if (start_driver() != 0) {
+		add(" loaded=no-restart");
+		return;
+	}
+	BurnRecalcPal();
+	stage = "load";
+	if (!state_read(state)) {
+		add(" loaded=no");
+		return;
+	}
+	add(" loaded=yes");
+	stage = "run-loaded";
+	const Run after = run_on(saved_at, buttons, switches, image, pixels, sound, samples);
+	add_differences("image-differs", before.images, after.images);
+	add_differences("sound-differs", before.sounds, after.sounds);
+	// Samples where the sound is at least a third quieter or louder: something is missing, and not just shifted.
+	int count = 0;
+	for (size_t i = 0; i < before.levels.size(); i++) {
+		const double high = before.levels[i] > after.levels[i] ? before.levels[i] : after.levels[i];
+		const double low = before.levels[i] + after.levels[i] - high;
+		count += high > 100 && low < high * 2 / 3;
+	}
+	add(" level-differs=%d", count);
+}
+
 static void run_game()
 {
 	if (!roms_open()) {
@@ -305,10 +411,7 @@ static void run_game()
 	double longest = 0;
 	add(" image=");
 	for (frame = 0; frame < (int)frames; frame++) {
-		for (size_t i = 0; i < buttons.size(); i++)
-			*buttons[i].value = pressed(buttons[i].name);
-		for (size_t i = 0; i < switches.size(); i++)
-			*switches[i].value = (*switches[i].value & ~switches[i].mask) | (switches[i].setting & switches[i].mask);
+		set_inputs(buttons, switches);
 		pBurnDraw = skipping && frame % 4 != 3 ? NULL : (UINT8 *)image;
 		pBurnSoundOut = sound;
 		const double start = now();
@@ -337,6 +440,8 @@ static void run_game()
 	else
 		add(" sound=none");
 	add(" ms=%.2f longest=%.1f colors=%d rate=%d", total / frames, longest, colors, (int)nBurnFPS);
+	if (saving)
+		check_state(buttons, switches, image, pixels, sound, samples);
 	stage = "end";
 	BurnDrvExit();
 	roms_close();
@@ -366,13 +471,14 @@ int main(int argc, char **argv)
 	int jobs = 1;
 	bool guarding = false;
 	int option;
-	while ((option = getopt(argc, argv, "f:j:gp:s")) != -1) {
+	while ((option = getopt(argc, argv, "f:j:gp:sl")) != -1) {
 		switch (option) {
 			case 'f': frames = atoi(optarg); break;
 			case 'j': jobs = atoi(optarg); break;
 			case 'g': guarding = true; guard_blocks(); break;
 			case 'p': picture_folder = optarg; break;
 			case 's': skipping = true; break;
+			case 'l': saving = true; break;
 			default: return 2;
 		}
 	}

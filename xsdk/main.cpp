@@ -105,7 +105,8 @@ static bool is_steady()
 	return abs(nBurnFPS - DISPLAY_RATE) <= RATE_MARGIN;
 }
 
-static void run(UINT16 *pixels)
+// Runs the started game until a player presses both sticks in. False if the display fails first.
+static bool run(UINT16 *pixels)
 {
 	static INT16 sound[SOUND_RATE * 100 / SLOWEST_RATE * 2];
 	// Images due since the last refresh: a slower game's stays for another refresh now and then, to keep its speed.
@@ -141,13 +142,14 @@ static void run(UINT16 *pixels)
 		// With nothing new to show, there's no waiting for the display either.
 		if (drawn || !skipped) {
 			if (!video_show(pixels))
-				return;
+				return false;
 			add_time(&log.show, video_work_us());
 		}
 		if (log.drawn.count + log.skipped.count >= LOG_FRAMES)
 			report(&log);
 	}
 	report(&log);
+	return true;
 }
 
 enum Start {
@@ -239,14 +241,23 @@ static bool play(char *problem, size_t size)
 		video_close();
 		has_display = video_open(&image);
 		if (has_display) {
-			menu_sound_close();
-			// Without sound, the game still runs.
-			sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
-			run(pixels);
-			sound_close();
-			menu_sound_open();
-			video_close();
-			has_display = open_menu_display();
+			for (;;) {
+				menu_sound_close();
+				// Without sound, the game still runs.
+				sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
+				const bool paused = run(pixels);
+				sound_close();
+				menu_sound_open();
+				video_close();
+				has_display = open_menu_display();
+				if (!has_display || !paused || !menu_pause(pixels, &image))
+					break;
+				video_close();
+				has_display = video_open(&image);
+				if (!has_display)
+					break;
+				input_resume();
+			}
 		}
 	} else {
 		snprintf(problem, size, "%s", roms_problem()[0] ? roms_problem() : tr("The emulator couldn't start it"));

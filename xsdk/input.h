@@ -5,6 +5,8 @@
 void input_open();
 // Reads the controllers into the game's inputs. False once a player presses both sticks in.
 bool input_read();
+// For going back to a paused game: what's held then isn't passed to it until it has been let go.
+void input_resume();
 
 enum {
 	MENU_UP = 1 << 0,

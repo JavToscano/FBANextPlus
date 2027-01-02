@@ -742,14 +742,14 @@ static void System16BCreateTileMaps()
 	if (System16RecalcFgAltTileMap) {
 		System16RecalcFgAltTileMap = 0;
 		for (i = 0xf80/2 + 0 * 0x40/2; i < 0xf80/2 + 0 * 0x40/2 + 224/8; i++) {
-			if (TextRam[i] & 0x8000) System16RecalcFgAltTileMap = 1;
+			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) System16RecalcFgAltTileMap = 1;
 		}
 	}
 	
 	if (System16RecalcBgAltTileMap) {
 		System16RecalcBgAltTileMap = 0;
 		for (i = 0xf80/2 + 1 * 0x40/2; i < 0xf80/2 + 1 * 0x40/2 + 224/8; i++) {
-			if (TextRam[i] & 0x8000) System16RecalcBgAltTileMap = 1;
+			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) System16RecalcBgAltTileMap = 1;
 		}
 	}
 
@@ -783,14 +783,14 @@ static void System16BAltCreateTileMaps()
 	if (System16RecalcFgAltTileMap) {
 		System16RecalcFgAltTileMap = 0;
 		for (i = 0xf80/2 + 0 * 0x40/2; i < 0xf80/2 + 0 * 0x40/2 + 224/8; i++) {
-			if (TextRam[i] & 0x8000) System16RecalcFgAltTileMap = 1;
+			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) System16RecalcFgAltTileMap = 1;
 		}
 	}
 	
 	if (System16RecalcBgAltTileMap) {
 		System16RecalcBgAltTileMap = 0;
 		for (i = 0xf80/2 + 1 * 0x40/2; i < 0xf80/2 + 1 * 0x40/2 + 224/8; i++) {
-			if (TextRam[i] & 0x8000) System16RecalcBgAltTileMap = 1;
+			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) System16RecalcBgAltTileMap = 1;
 		}
 	}
 

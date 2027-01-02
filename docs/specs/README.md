@@ -9,7 +9,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 |---|---|---|---|---|
 | [0001](0001-test-bench.md) | Test bench that runs every game without a console | Tool | | Done |
 | [0002](0002-failed-starts.md) | A game that can't start mustn't crash the program | Bug, ours | | Console test pending |
-| [0003](0003-not-working-games.md) | Leave games that don't work out of the list | Bug, ours | | To do |
+| [0003](0003-not-working-games.md) | Leave games that don't work out of the list | Bug, ours | | Console test pending |
 | [0004](0004-silent-games.md) | Silence for games without emulated sound | Bug, ours | | To do |
 | [0005](0005-any-controller.md) | Play with a controller in any position | Bug, ours | | To do |
 | [0006](0006-crashing-games.md) | Games that crash or write outside their memory | Bug, inherited | 0001 | To do |

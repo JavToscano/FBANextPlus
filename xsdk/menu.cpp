@@ -202,9 +202,15 @@ static void find_games()
 	const UINT32 zips = roms_scan();
 	menu.games.clear();
 	memset(per_system, 0, sizeof per_system);
+	UINT32 skipped = 0;
 	for (nBurnDrvActive = 0; nBurnDrvActive < nBurnDrvCount; nBurnDrvActive++) {
 		if ((BurnDrvGetFlags() & BDF_BOARDROM) || !roms_has(BurnDrvGetTextA(DRV_NAME)))
 			continue;
+		// Those the core marks as not working, and neogeo: the MVS's system alone, which starts no game.
+		if (!BurnDrvIsWorking() || strcmp(BurnDrvGetTextA(DRV_NAME), "neogeo") == 0) {
+			skipped++;
+			continue;
+		}
 		Entry entry;
 		entry.driver = nBurnDrvActive;
 		entry.name = text_of(DRV_FULLNAME);
@@ -218,8 +224,8 @@ static void find_games()
 	}
 	nBurnDrvActive = 0;
 	std::sort(menu.games.begin(), menu.games.end(), by_name);
-	xsdk_log_write("menu: %u games in %u .zip files, found in %u ms", (unsigned)menu.games.size(), (unsigned)zips,
-		(unsigned)(now_ms() - start));
+	xsdk_log_write("menu: %u games in %u .zip files, %u left out as they don't work, found in %u ms",
+		(unsigned)menu.games.size(), (unsigned)zips, (unsigned)skipped, (unsigned)(now_ms() - start));
 }
 
 static void forget_pictures()

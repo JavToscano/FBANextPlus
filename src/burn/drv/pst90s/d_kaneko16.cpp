@@ -78,11 +78,6 @@ static INT32 Kaneko16TilesXOffset;
 static INT32 Kaneko16TilesYOffset;
 static INT32 Kaneko16SpriteXOffset;
 
-static UINT32 *LayerQueueXY[4];
-static UINT32 *LayerQueueColour[4];
-static UINT8 *LayerQueuePriority[4];
-static INT32 LayerQueueSize[4];
-
 static INT32 Kaneko16NumTiles;
 static INT32 Kaneko16NumTiles2;
 static INT32 Kaneko16NumSprites;
@@ -1230,20 +1225,8 @@ static INT32 GtmrMemIndex()
 
 	Kaneko16Sprites       = Next; Next += (Kaneko16NumSprites * 16 * 16);
 	Kaneko16Tiles         = Next; Next += (Kaneko16NumTiles * 16 * 16);
-	LayerQueueXY[0]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueXY[1]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueColour[0]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueColour[1]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueuePriority[0] = Next; Next += nScreenWidth * nScreenHeight;
-	LayerQueuePriority[1] = Next; Next += nScreenWidth * nScreenHeight;
 	if (Kaneko16NumTiles2) {
 		Kaneko16Tiles2        = Next; Next += (Kaneko16NumTiles2 * 16 * 16);
-		LayerQueueXY[2]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueueXY[3]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueueColour[2]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueueColour[3]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueuePriority[2] = Next; Next += nScreenWidth * nScreenHeight;
-		LayerQueuePriority[3] = Next; Next += nScreenWidth * nScreenHeight;
 	}
 	Kaneko16Palette       = (UINT32*)Next; Next += 0x010000 * sizeof(UINT32);
 	MemEnd = Next;
@@ -1277,20 +1260,8 @@ static INT32 ExplbrkrMemIndex()
 
 	Kaneko16Sprites       = Next; Next += (Kaneko16NumSprites * 16 * 16);
 	Kaneko16Tiles         = Next; Next += (Kaneko16NumTiles * 16 * 16);
-	LayerQueueXY[0]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueXY[1]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueColour[0]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueColour[1]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueuePriority[0] = Next; Next += nScreenWidth * nScreenHeight;
-	LayerQueuePriority[1] = Next; Next += nScreenWidth * nScreenHeight;
 	if (Kaneko16NumTiles2) {
 		Kaneko16Tiles2        = Next; Next += (Kaneko16NumTiles2 * 16 * 16);
-		LayerQueueXY[2]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueueXY[3]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueueColour[2]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueueColour[3]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-		LayerQueuePriority[2] = Next; Next += nScreenWidth * nScreenHeight;
-		LayerQueuePriority[3] = Next; Next += nScreenWidth * nScreenHeight;
 	}
 	pFMBuffer             = (INT16*)Next; Next += nBurnSoundLen * 6 * sizeof(INT16);
 	if (Kaneko16Bg15) {
@@ -1326,12 +1297,6 @@ static INT32 BlazeonMemIndex()
 
 	Kaneko16Sprites       = Next; Next += (Kaneko16NumSprites * 16 * 16);
 	Kaneko16Tiles         = Next; Next += (Kaneko16NumTiles * 16 * 16);
-	LayerQueueXY[0]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueXY[1]       = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueColour[0]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueueColour[1]   = (UINT32*)Next; Next += nScreenWidth * nScreenHeight * sizeof(UINT32);
-	LayerQueuePriority[0] = Next; Next += nScreenWidth * nScreenHeight;
-	LayerQueuePriority[1] = Next; Next += nScreenWidth * nScreenHeight;
 	Kaneko16Palette       = (UINT32*)Next; Next += 0x001000 * sizeof(UINT32);
 
 	MemEnd = Next;
@@ -3962,151 +3927,59 @@ static void Kaneko16RenderSprites(INT32 PriorityDraw)
 Tile Rendering
 ===============================================================================================*/
 
-static INT32 Kaneko16GetLayerFlipOffset(INT32 curroffs)
+// A layer that scrolls each line by itself: only what is on the screen is looked up, one line at a time.
+static void Kaneko16RenderLineScrollLayer(INT32 Layer, INT32 PriorityDraw)
 {
-	if (curroffs ==  0) return 15;
-	if (curroffs ==  1) return 14;
-	if (curroffs ==  2) return 13;
-	if (curroffs ==  3) return 12;
-	if (curroffs ==  4) return 11;
-	if (curroffs ==  5) return 10;
-	if (curroffs ==  6) return  9;
-	if (curroffs ==  7) return  8;
-	if (curroffs ==  8) return  7;
-	if (curroffs ==  9) return  6;
-	if (curroffs == 10) return  5;
-	if (curroffs == 11) return  4;
-	if (curroffs == 12) return  3;
-	if (curroffs == 13) return  2;
-	if (curroffs == 14) return  1;
-	if (curroffs == 15) return  0;
-	
-	return 0;
-}
+	UINT8 *VRAMS[4]      = { Kaneko16Video0Ram, Kaneko16Video1Ram, Kaneko16Video2Ram, Kaneko16Video3Ram };
+	UINT8 *VSCROLLRAMS[4] = { Kaneko16VScrl0Ram, Kaneko16VScrl1Ram, Kaneko16VScrl2Ram, Kaneko16VScrl3Ram };
 
-static void Kaneko16QueueTilesLayer(INT32 Layer)
-{
-	INT32 x, y, mx, my, px, py, Code, Attr, Colour, Flip, Priority, LineScroll, TileIndex, pSrcXOffs, pSrcYOffs, xScroll, yScroll;
-	UINT8 pTileSrc;
-	
-	LayerQueueSize[Layer] = 0;
-	TileIndex = 0;
-	
-	UINT16 *VRAM = NULL;
-	UINT16 *VSCROLLRAM = NULL;
-	UINT16 *LAYERREGS = NULL;
-	UINT8 *TILEDATA = NULL;
-	INT32 xScrollReg = 0;
-	INT32 yScrollReg = 0;
-	INT32 xOffs = 0;
-	INT32 numTiles = 0;
-	
-	switch (Layer) {
-		case 0: {
-			VRAM = (UINT16*)Kaneko16Video0Ram;
-			VSCROLLRAM = (UINT16*)Kaneko16VScrl0Ram;
-			LAYERREGS = Kaneko16Layer0Regs;
-			TILEDATA = Kaneko16Tiles;
-			xScrollReg = 2;
-			yScrollReg = 3;
-			xOffs = 0;
-			numTiles = Kaneko16NumTiles;
-			break;
-		}
-		
-		case 1: {
-			VRAM = (UINT16*)Kaneko16Video1Ram;
-			VSCROLLRAM = (UINT16*)Kaneko16VScrl1Ram;
-			LAYERREGS = Kaneko16Layer0Regs;
-			TILEDATA = Kaneko16Tiles;
-			xScrollReg = 0;
-			yScrollReg = 1;
-			xOffs = 2;
-			numTiles = Kaneko16NumTiles;
-			break;
-		}
-		
-		case 2: {
-			VRAM = (UINT16*)Kaneko16Video2Ram;
-			VSCROLLRAM = (UINT16*)Kaneko16VScrl2Ram;
-			LAYERREGS = Kaneko16Layer1Regs;
-			TILEDATA = Kaneko16Tiles2;
-			xScrollReg = 2;
-			yScrollReg = 3;
-			xOffs = 0;
-			numTiles = Kaneko16NumTiles2;
-			break;
-		}
-		
-		case 3: {
-			VRAM = (UINT16*)Kaneko16Video3Ram;
-			VSCROLLRAM = (UINT16*)Kaneko16VScrl3Ram;
-			LAYERREGS = Kaneko16Layer1Regs;
-			TILEDATA = Kaneko16Tiles2;
-			xScrollReg = 0;
-			yScrollReg = 1;
-			xOffs = 2;
-			numTiles = Kaneko16NumTiles2;
-			break;
-		}
-	}
-	
-	xScroll = BURN_ENDIAN_SWAP_INT16(LAYERREGS[xScrollReg]);
-	xOffs = Kaneko16TilesXOffset + xOffs;
-	yScroll = ((BURN_ENDIAN_SWAP_INT16(LAYERREGS[yScrollReg]) >> 6) & 0x1ff) - Kaneko16TilesYOffset;
-	
-	mx = my = -1;
-	for (y = 0; y < 512; y++) {
-		if (!(y % 16)) my++;
-		
-		LineScroll = BURN_ENDIAN_SWAP_INT16(VSCROLLRAM[y]);
-		py = y - yScroll;
-		
-		if (py < -30) py += 512;
-		
-		for (x = 0; x < 512; x++) {
-			if (!(x % 16)) mx++;
-			
-			if (py < 0 || py >= nScreenHeight) continue;
-			
-			px = x - (((xScroll + LineScroll) >> 6) & 0x1ff) - xOffs;
-			if (px < -7) px += 512;
-			
-			if (px < 0 || px >= nScreenWidth) continue;
-			
-			TileIndex = ((my * 32) + mx) * 2;
-			
-			Code = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 1]);
-			if (Code >= numTiles) continue;
-			Attr = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 0]);
-			Priority = (Attr >> 8) & 7;
-			Colour = (Attr >> 2) & 0x3f;
-			Flip = Attr & 3;			
-			
-			pSrcXOffs = x % 16;
-			pSrcYOffs = y % 16;
-			if (Flip & 1) pSrcYOffs = Kaneko16GetLayerFlipOffset(pSrcYOffs);
-			if (Flip & 2) pSrcXOffs = Kaneko16GetLayerFlipOffset(pSrcXOffs);
-				
-			pTileSrc = TILEDATA[(Code << 8) + (pSrcYOffs * 16) + pSrcXOffs];
-			
-			if (pTileSrc != 0) {
-				LayerQueueXY[Layer][LayerQueueSize[Layer]] = (py << 9) | px;
-				LayerQueueColour[Layer][LayerQueueSize[Layer]] = (Colour << 4) | pTileSrc;
-				LayerQueuePriority[Layer][LayerQueueSize[Layer]] = Priority;
-				LayerQueueSize[Layer]++;
+	UINT16 *VRAM = (UINT16*)VRAMS[Layer];
+	UINT16 *VSCROLLRAM = (UINT16*)VSCROLLRAMS[Layer];
+	UINT16 *LAYERREGS = (Layer < 2) ? Kaneko16Layer0Regs : Kaneko16Layer1Regs;
+	UINT8 *TILEDATA = (Layer < 2) ? Kaneko16Tiles : Kaneko16Tiles2;
+	INT32 numTiles = (Layer < 2) ? Kaneko16NumTiles : Kaneko16NumTiles2;
+
+	INT32 xScroll = BURN_ENDIAN_SWAP_INT16(LAYERREGS[(Layer & 1) ? 0 : 2]);
+	INT32 yScroll = ((BURN_ENDIAN_SWAP_INT16(LAYERREGS[(Layer & 1) ? 1 : 3]) >> 6) & 0x1ff) - Kaneko16TilesYOffset;
+	INT32 xOffs = Kaneko16TilesXOffset + ((Layer & 1) ? 2 : 0);
+
+	for (INT32 py = 0; py < nScreenHeight; py++) {
+		// The layer is 512 pixels each way, and what is past twice that shows nothing.
+		INT32 Line = py + yScroll;
+		if (Line < 0 || Line >= 1024) continue;
+		Line &= 511;
+
+		INT32 Shift = ((xScroll + BURN_ENDIAN_SWAP_INT16(VSCROLLRAM[Line])) >> 6) & 0x1ff;
+		UINT16 *pPixel = pTransDraw + (py * nScreenWidth);
+
+		for (INT32 px = 0; px < nScreenWidth; ) {
+			INT32 Column = px + Shift + xOffs;
+			if (Column < 0 || Column >= 1024) {
+				px++;
+				continue;
 			}
-		}
-		mx = -1;
-	}
-}
+			Column &= 511;
 
-static void Kaneko16RenderLayerQueue(INT32 Layer, INT32 Priority)
-{
-	for (INT32 i = 0; i < LayerQueueSize[Layer]; i++) {
-		if (LayerQueuePriority[Layer][i] == Priority) {
-			UINT16* pPixel = pTransDraw + ((LayerQueueXY[Layer][i] >> 9) * nScreenWidth) + (LayerQueueXY[Layer][i] & 0x1ff);
-			pPixel[0] = LayerQueueColour[Layer][i] | Kaneko16LayersColourOffset;
+			INT32 Run = 16 - (Column & 15);
+			if (Run > nScreenWidth - px) Run = nScreenWidth - px;
+
+			INT32 TileIndex = (((Line >> 4) * 32) + (Column >> 4)) * 2;
+			INT32 Code = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 1]);
+			INT32 Attr = BURN_ENDIAN_SWAP_INT16(VRAM[TileIndex + 0]);
+
+			if (Code < numTiles && ((Attr >> 8) & 7) == PriorityDraw) {
+				INT32 Colour = (((Attr >> 2) & 0x3f) << 4) | Kaneko16LayersColourOffset;
+				INT32 SrcY = (Attr & 1) ? 15 - (Line & 15) : (Line & 15);
+				UINT8 *Source = TILEDATA + (Code << 8) + (SrcY * 16);
+
+				for (INT32 i = 0; i < Run; i++) {
+					INT32 SrcX = (Column + i) & 15;
+					if (Attr & 2) SrcX = 15 - SrcX;
+					if (Source[SrcX]) pPixel[px + i] = Colour | Source[SrcX];
+				}
+			}
+
+			px += Run;
 		}
 	}
 }
@@ -4281,7 +4154,6 @@ Graphics Rendering
 		} \
 		if (!vScrollFast) { \
 			vScroll##_N_##Enabled = 1; \
-			Kaneko16QueueTilesLayer(_N_); \
 		} else { \
 			vScroll##_N_##Enabled = 0; \
 			xScroll##_N_ += LineScroll; \
@@ -4329,8 +4201,8 @@ static void BerlwallFrameRender()
 	Kaneko16RenderBg15Bitmap();
 	
 	for (i = 0; i < 8; i++) {
-		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLayerQueue(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
-		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLayerQueue(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
+		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLineScrollLayer(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
+		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLineScrollLayer(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
 	
 		if (i == 0) Kaneko16RenderSprites(0);
 		if (i == 1) Kaneko16RenderSprites(1);
@@ -4368,8 +4240,8 @@ static void BlazeonFrameRender()
 	}
 	
 	for (i = 0; i < 8; i++) {
-		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLayerQueue(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
-		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLayerQueue(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
+		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLineScrollLayer(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
+		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLineScrollLayer(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
 	
 		if (i == 0) Kaneko16RenderSprites(0);
 		if (i == 1) Kaneko16RenderSprites(1);
@@ -4425,10 +4297,10 @@ static void BloodwarFrameRender()
 	}
 	
 	for (i = 0; i < 8; i++) {
-		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLayerQueue(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
-		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLayerQueue(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
-		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLayerQueue(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
-		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLayerQueue(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
+		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLineScrollLayer(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
+		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLineScrollLayer(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
+		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLineScrollLayer(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
+		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLineScrollLayer(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
 	
 		if (i == 1) Kaneko16RenderSprites(0);
 		if (i == 2) Kaneko16RenderSprites(1);
@@ -4482,10 +4354,10 @@ static void ExplbrkrFrameRender()
 	}
 	
 	for (i = 0; i < 8; i++) {
-		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLayerQueue(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
-		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLayerQueue(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
-		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLayerQueue(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
-		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLayerQueue(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
+		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLineScrollLayer(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
+		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLineScrollLayer(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
+		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLineScrollLayer(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
+		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLineScrollLayer(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
 	}
 	
 	Kaneko16RenderSprites(0);
@@ -4541,10 +4413,10 @@ static void GtmrFrameRender()
 	}
 	
 	for (i = 0; i < 8; i++) {
-		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLayerQueue(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
-		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLayerQueue(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
-		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLayerQueue(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
-		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLayerQueue(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
+		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLineScrollLayer(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
+		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLineScrollLayer(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
+		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLineScrollLayer(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
+		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLineScrollLayer(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
 	
 		if (i == 0) Kaneko16RenderSprites(0);
 		if (i == 1) Kaneko16RenderSprites(1);
@@ -4598,10 +4470,10 @@ static void MgcrystlFrameRender()
 	}
 	
 	for (i = 0; i < 8; i++) {
-		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLayerQueue(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
-		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLayerQueue(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
-		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLayerQueue(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
-		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLayerQueue(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
+		if (Layer0Enabled) { if (vScroll0Enabled) { Kaneko16RenderLineScrollLayer(0, i); } else { Kaneko16RenderTileLayer(0, i, xScroll0); }}
+		if (Layer1Enabled) { if (vScroll1Enabled) { Kaneko16RenderLineScrollLayer(1, i); } else { Kaneko16RenderTileLayer(1, i, xScroll1); }}
+		if (Layer2Enabled) { if (vScroll2Enabled) { Kaneko16RenderLineScrollLayer(2, i); } else { Kaneko16RenderTileLayer(2, i, xScroll2); }}
+		if (Layer3Enabled) { if (vScroll3Enabled) { Kaneko16RenderLineScrollLayer(3, i); } else { Kaneko16RenderTileLayer(3, i, xScroll3); }}
 	
 		if (i == 1) Kaneko16RenderSprites(0);
 		if (i == 2) Kaneko16RenderSprites(1);

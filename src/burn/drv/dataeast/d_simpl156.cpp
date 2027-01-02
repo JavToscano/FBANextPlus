@@ -89,7 +89,7 @@ static void CommonWrite32(INT32 address, UINT32 data)
 	Write16Long(DrvArmRAM,			0x000000, 0x007fff) // 16-bit
 	Write16Long(DrvSprRAM,			0x010000, 0x011fff) // 16-bit
 	Write16Long(DrvPalRAM,			0x020000, 0x020fff) // 16-bit
-	Write16Long(((UINT8*)deco16_pf_control[0]),	0x040000, 0x04001f) // 16-bit
+	Write16LongControl(0,	0x040000, 0x04001f) // 16-bit
 	Write16Long(deco16_pf_ram[0],		0x050000, 0x051fff) // 16-bit
 	Write16Long(deco16_pf_ram[0],		0x052000, 0x053fff) // 16-bit mirror
 	Write16Long(deco16_pf_ram[1],		0x054000, 0x055fff) // 16-bit
@@ -108,7 +108,7 @@ static void CommonWrite8(INT32 address, UINT8 data)
 	Write16Byte(DrvArmRAM,			0x000000, 0x007fff) // 16-bit
 	Write16Byte(DrvSprRAM,			0x010000, 0x011fff) // 16-bit
 	Write16Byte(DrvPalRAM,			0x020000, 0x020fff) // 16-bit
-	Write16Byte(((UINT8*)deco16_pf_control[0]),	0x040000, 0x04001f) // 16-bit
+	Write16ByteControl(0,	0x040000, 0x04001f) // 16-bit
 	Write16Byte(deco16_pf_ram[0],		0x050000, 0x051fff) // 16-bit
 	Write16Byte(deco16_pf_ram[0],		0x052000, 0x053fff) // 16-bit mirror
 	Write16Byte(deco16_pf_ram[1],		0x054000, 0x055fff) // 16-bit
@@ -127,7 +127,7 @@ static UINT32 CommonRead32(INT32 address)
 	Read16Long(DrvArmRAM,			0x000000, 0x007fff) // 16-bit
 	Read16Long(DrvSprRAM,			0x010000, 0x011fff) // 16-bit
 	Read16Long(DrvPalRAM,			0x020000, 0x020fff) // 16-bit
-	Read16Long(((UINT8*)deco16_pf_control[0]),	0x040000, 0x04001f) // 16-bit
+	Read16LongControl(0,	0x040000, 0x04001f) // 16-bit
 	Read16Long(deco16_pf_ram[0],		0x050000, 0x051fff) // 16-bit
 	Read16Long(deco16_pf_ram[0],		0x052000, 0x053fff) // 16-bit mirror
 	Read16Long(deco16_pf_ram[1],		0x054000, 0x055fff) // 16-bit
@@ -146,7 +146,7 @@ static UINT8 CommonRead8(INT32 address)
 	Read16Byte(DrvArmRAM,			0x000000, 0x007fff) // 16-bit
 	Read16Byte(DrvSprRAM,			0x010000, 0x011fff) // 16-bit
 	Read16Byte(DrvPalRAM,			0x020000, 0x020fff) // 16-bit
-	Read16Byte(((UINT8*)deco16_pf_control[0]),	0x040000, 0x04001f) // 16-bit
+	Read16ByteControl(0,	0x040000, 0x04001f) // 16-bit
 	Read16Byte(deco16_pf_ram[0],		0x050000, 0x051fff) // 16-bit
 	Read16Byte(deco16_pf_ram[0],		0x052000, 0x053fff) // 16-bit mirror
 	Read16Byte(deco16_pf_ram[1],		0x054000, 0x055fff) // 16-bit

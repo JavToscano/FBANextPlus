@@ -115,3 +115,38 @@ UINT16 deco16_146_nitroball_prot_r(INT32 offset);
 void deco16_146_fghthist_prot_w(INT32 offset, UINT32 data, UINT32 mem_mask);
 UINT32 deco16_146_fghthist_prot_r(INT32 offset);
 
+
+// The same for the control registers of a chip on a 32-bit bus. Unlike the tile RAM, the drawing code reads them in
+// this machine's byte order.
+#ifdef LSB_FIRST
+#define DECO16_CONTROL_BYTE(offset)	(((offset) & 1) | (((offset) & ~3) / 2))
+#else
+#define DECO16_CONTROL_BYTE(offset)	((((offset) & 1) | (((offset) & ~3) / 2)) ^ 1)
+#endif
+
+#define Write16LongControl(chip, a, b)						\
+	if (address >= a && address <= b) {					\
+		deco16_pf_control[chip][(address - a) / 4] = data;		\
+		return;								\
+	}
+
+#define Write16ByteControl(chip, a, b)						\
+	if (address >= a && address <= b) {					\
+		if (~address & 2) {						\
+			((UINT8*)deco16_pf_control[chip])[DECO16_CONTROL_BYTE(address - a)] = data;	\
+		}								\
+		return;								\
+	}
+
+#define Read16LongControl(chip, a, b)						\
+	if (address >= a && address <= b) {					\
+		return deco16_pf_control[chip][(address - a) / 4] | ~0xffff;	\
+	}
+
+#define Read16ByteControl(chip, a, b)						\
+	if (address >= a && address <= b) {					\
+		if (~address & 2) {						\
+			return ((UINT8*)deco16_pf_control[chip])[DECO16_CONTROL_BYTE(address - a)];	\
+		}								\
+		return 0xff;							\
+	}

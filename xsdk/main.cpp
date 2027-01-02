@@ -258,6 +258,10 @@ static bool play(char *problem, size_t size, bool restarted, bool *restart)
 				// Without sound, the game still runs.
 				sound_open(nBurnSoundLen, is_steady() ? (INT32)SOUND_REFRESH_SAMPLES : nBurnSoundLen);
 				sound_set_volume(game_options.volume);
+				// CPS1's, as 1941's music sounds metallic without it.
+				const UINT32 board = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
+				sound_set_soft(board == HARDWARE_CAPCOM_CPS1 || board == HARDWARE_CAPCOM_CPS1_GENERIC
+					|| board == HARDWARE_CAPCOM_CPSCHANGER);
 				const bool paused = run(pixels);
 				sound_close();
 				menu_sound_open();

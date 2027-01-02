@@ -511,7 +511,13 @@ static void expand_tile_gfx()
 		PGMTileROM[i * 2 + 1] = d >> 4;
 	}
 
-	PGMTileROM = (UINT8*)realloc(PGMTileROM, 0x400000);
+	// Smaller now. Not with realloc(), as BurnMalloc's list would keep the old address and free it again at the end.
+	UINT8 *smaller = (UINT8*)BurnMalloc(0x400000);
+	if (smaller) {
+		memcpy(smaller, PGMTileROM, 0x400000);
+		BurnFree(PGMTileROM);
+		PGMTileROM = smaller;
+	}
 }
 
 static void expand_colourdata()

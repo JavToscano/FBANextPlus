@@ -21,4 +21,4 @@ Skip the drivers for which `BurnDrvIsWorking()` is false. Log how many were skip
 - [x] None of the 14 is in the list or in its search, nor counted in its totals.
 - [x] Every other game still is: on the full set of ROMs, the count goes down by exactly those skipped.
 
-Checked on this machine: of 2,898 games with ROMs, the 14 and `neogeo` are skipped. Not tried on a console.
+Checked on this machine: of 2,898 games with ROMs, the 14 and `neogeo` are skipped. On a console, `mwalk` and `nob` aren't listed.

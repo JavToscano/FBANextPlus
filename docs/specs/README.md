@@ -28,7 +28,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0018](0018-save-states.md) | Save states | Feature | 0001, 0015 | To do |
 | [0019](0019-updates.md) | Updates from GitHub releases | Feature | A published release | To do |
 | [0020](0020-gunforce-speed.md) | Gunforce below full speed | Performance | 0001 | To do |
-| [0021](0021-jump-by-letter.md) | Jump by letter in the list | Feature | | To do |
+| [0021](0021-jump-by-letter.md) | Jump by letter in the list | Feature | | Console test pending |
 
 "Inherited" means the code is FBANext's and unchanged here. FBANext itself probably has the same bug, which wasn't
 checked.

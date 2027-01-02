@@ -30,6 +30,7 @@ To add a language, copy [xsdk/lang/en.txt](xsdk/lang/en.txt).
 | In the list | |
 |---|---|
 | D-pad or left stick | Move |
+| Left / right | Previous / next letter |
 | A | Play |
 | B | Favorite |
 | X | Filters and sort order |

@@ -85,6 +85,9 @@ struct Menu {
 	View filters_from;	// the list or the search
 	// The filters alone leave no results for what's typed.
 	bool filtered_out;
+	// The letter or year jumped to, shown over the list until jump_until, in milliseconds. "" for none.
+	std::string jump;
+	UINT32 jump_until;
 	INT32 filter_row;
 	INT32 option;	// of filter_row's
 	bool in_options;

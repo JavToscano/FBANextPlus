@@ -88,7 +88,7 @@ static void draw_button(UINT16 *screen, INT32 x, INT32 middle, const char *butto
 {
 	const INT32 width = button_width(button);
 	UINT32 color = GREY;
-	if (!button[1])
+	if (!button[1] && button[0] >= 'A' && button[0] <= 'Z')
 		color = button[0] == 'A' ? GREEN : button[0] == 'B' ? RED : button[0] == 'X' ? BLUE : YELLOW;
 	skin_box(screen, x, middle - 14, width, 28, 14, BACKGROUND, color, 2);
 	skin_text(screen, FONT_SMALL, x, middle, width, ALIGN_CENTRE, color, button);
@@ -287,6 +287,23 @@ static void draw_game(UINT16 *screen)
 	fact(screen, x + 28, 603, RIGHT - x - 56, "NOTE:", note);
 }
 
+// A letter or a year, four times the size of a title, over the list.
+static void draw_jump(UINT16 *screen)
+{
+	enum { SCALE = 4, HEIGHT = 40 };
+	static UINT16 small[SKIN_WIDTH * HEIGHT];
+	const INT32 width = skin_measure(FONT_TITLE, menu.jump.c_str()) + 4;
+	const INT32 box = width * SCALE + 48 > 200 ? width * SCALE + 48 : 200;
+	const INT32 x = LEFT + (566 - box) / 2, y = 300;
+	skin_box(screen, x, y, box, HEIGHT * SCALE + 16, 16, BACKGROUND, YELLOW, 4);
+	skin_fill(small, 0, 0, width, HEIGHT, BACKGROUND);
+	skin_text(small, FONT_TITLE, 0, HEIGHT / 2, width, ALIGN_CENTRE, WHITE, menu.jump.c_str());
+	const INT32 left = x + (box - width * SCALE) / 2;
+	for (INT32 row = 0; row < HEIGHT * SCALE; row++)
+		for (INT32 column = 0; column < width * SCALE; column++)
+			screen[(y + 8 + row) * SKIN_WIDTH + left + column] = small[row / SCALE * SKIN_WIDTH + column / SCALE];
+}
+
 static void draw_list(UINT16 *screen)
 {
 	background(screen);
@@ -326,10 +343,13 @@ static void draw_list(UINT16 *screen)
 	}
 	scroll_bar(screen, LEFT + 550, 192, 426, menu.first_row, LIST_ROWS, count);
 	draw_game(screen);
+	if (!menu.jump.empty())
+		draw_jump(screen);
 
-	static const Hint hints[] = { { "A", "Play" }, { "B", "Favorite" }, { "X", "Filters" }, { "Y", "Search" },
-		{ "LB RB", "System" }, { "LT RT", "Page" }, { "BACK", "Rescan ROMs" }, { "START", "Settings" } };
-	footer(screen, hints, 8);
+	const Hint hints[] = { { "A", "Play" }, { "B", "Favorite" }, { "X", "Filters" }, { "Y", "Search" },
+		{ "LB RB", "System" }, { "LT RT", "Page" }, { "< >", menu.choices.value[ROW_SORT] ? "Year" : "Letter" },
+		{ "BACK", "Rescan" }, { "START", "Settings" } };
+	footer(screen, hints, 9);
 }
 
 static void key_box(UINT16 *screen, INT32 x, INT32 y, INT32 width, const char *label, bool chosen, UINT32 color)

@@ -26,6 +26,9 @@ enum {
 	// A direction held moves again after the first, then every one of the others.
 	FIRST_REPEAT_MS = 350,
 	REPEAT_MS = 50,
+	// Jumps by letter come slower, to be read, and their letter stays this long.
+	JUMP_REPEAT_MS = 200,
+	JUMP_SHOWN_MS = 700,
 	// Each drawing of the loading screen waits for the display, so not every ROM gets one.
 	LOADING_DRAW_MS = 100,
 	OPTION_COLUMNS = 3,
@@ -407,6 +410,45 @@ static void toggle_favorite()
 	leave_empty_favorites();
 }
 
+// What the games shown are jumped by: their first letter, or "#" for any other character, and their year when they're
+// sorted by it.
+static std::string group_of(INT32 row)
+{
+	const Entry &game = menu.games[menu.shown[row]];
+	if (menu.choices.value[ROW_SORT]) {
+		char year[12] = "?";
+		if (game.year)
+			snprintf(year, sizeof year, "%d", (int)game.year);
+		return year;
+	}
+	const char first = game.name.empty() ? '#' : (char)toupper((UINT8)game.name[0]);
+	return std::string(1, first >= 'A' && first <= 'Z' ? first : '#');
+}
+
+// To the first game of the next group, or of the previous one, wrapping at the ends.
+static void jump(INT32 by)
+{
+	const INT32 count = (INT32)menu.shown.size();
+	if (!count)
+		return;
+	INT32 row = menu.selected;
+	const std::string current = group_of(row);
+	if (by > 0) {
+		for (INT32 i = 0; i < count && group_of(row) == current; i++)
+			row = (row + 1) % count;
+	} else {
+		while (row > 0 && group_of(row - 1) == current)
+			row--;
+		row = (row ? row : count) - 1;
+		const std::string previous = group_of(row);
+		while (row > 0 && group_of(row - 1) == previous)
+			row--;
+	}
+	select(row);
+	menu.jump = group_of(row);
+	menu.jump_until = now_ms() + JUMP_SHOWN_MS;
+}
+
 // LB and RB go past the systems with no games.
 static void step_system(INT32 by)
 {
@@ -703,6 +745,8 @@ static bool press(UINT32 button)
 		case MENU_PAGE_DOWN: select(menu.selected + LIST_ROWS); break;
 		case MENU_PREVIOUS: step_system(-1); break;
 		case MENU_NEXT: step_system(1); break;
+		case MENU_LEFT: jump(-1); break;
+		case MENU_RIGHT: jump(1); break;
 		case MENU_SCAN:
 			find_games();
 			menu.shown.clear();
@@ -880,7 +924,8 @@ bool menu_choose()
 			repeat_at = now + FIRST_REPEAT_MS;
 		else if ((held & before & repeating) && repeat_at && (INT32)(now - repeat_at) >= 0) {
 			pressed = held & repeating;
-			repeat_at = now + REPEAT_MS;
+			repeat_at = now + (menu.view == VIEW_LIST && (pressed & (MENU_LEFT | MENU_RIGHT))
+				? JUMP_REPEAT_MS : REPEAT_MS);
 		}
 		if (!(held & repeating))
 			repeat_at = 0;
@@ -892,6 +937,8 @@ bool menu_choose()
 			if (!(pressed & button))
 				continue;
 			const View from = menu.view;
+			if (button != MENU_LEFT && button != MENU_RIGHT)
+				menu.jump.clear();
 			if (!press(button)) {
 				menu_sound_play(sound_of(button, from));
 				continue;
@@ -914,6 +961,10 @@ bool menu_choose()
 		}
 		if (take_pictures(false))
 			changed = true;
+		if (!menu.jump.empty() && (INT32)(now - menu.jump_until) >= 0) {
+			menu.jump.clear();
+			changed = true;
+		}
 		if (changed) {
 			const UINT32 start = now_ms();
 			draw_menu(screen);

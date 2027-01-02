@@ -17,7 +17,7 @@ Each spec is one pull request, unless it says otherwise. Change its status here 
 | [0007](0007-undefined-behavior.md) | Colors and memory that are right only by luck | Bug, inherited | 0001 | Done |
 | [0008](0008-taito-graphics.md) | Taito F2 and B graphics, 59 games | Bug, inherited | 0001 | Done |
 | [0009](0009-kaneko-graphics.md) | Kaneko 16 graphics, 17 games | Bug, inherited | 0001 | Done |
-| [0010](0010-other-boards-graphics.md) | Other boards' graphics, about 78 games | Bug, inherited | 0001 | To do |
+| [0010](0010-other-boards-graphics.md) | Other boards' graphics, about 78 games | Bug, inherited | 0001 | Console test pending |
 | [0011](0011-analog-controls.md) | Wheels, guns and dials, 147 games | Feature | | To do |
 | [0012](0012-frame-skipping.md) | Keep the speed of games that are too slow | Performance | | Done |
 | [0013](0013-second-thread.md) | Draw and play sound on another core | Performance | 0012 | Done |
